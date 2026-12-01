@@ -1,14 +1,14 @@
 # Secret of Evermore: Casual Run
 
-**Version 2.4**
+**Version 2.5**
 
 Casual Run makes *Secret of Evermore* faster to play and easier to enjoy, with more direct controls, less grinding, better rewards, revised dialogue, optional multiplayer, and New Game Plus. It keeps the original game's story, exploration, puzzles, and SNES presentation while smoothing out many of its frustrations.
 
 This document describes what changes **compared with the original game**.
 
-For the changes introduced in **2.1**, **2.2**, **2.3** and **2.4**, see the [changelog](CHANGELOG.md).
+For the changes introduced in **2.1**, **2.2**, **2.3**, **2.4** and **2.5**, see the [changelog](CHANGELOG.md).
 
-[Download the v2.4 IPS patch](Secret_of_Evermore_Casual_Run_v2.4.ips) | [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.4.asm)
+[Download the v2.5 IPS patch](Secret_of_Evermore_Casual_Run_v2.5.ips) | [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.5.asm)
 
 ## Controls and menus
 
@@ -58,11 +58,13 @@ The reflection is a blue copy of the Boy, using his jeans colors across its skin
 
 The reflection cannot open menus, talk to NPCs or interact with containers. It is excluded from single and multiple spell target selection. Normal weapon-hit kills credit the weapon captured when the reflection formed.
 
+Controller 3 Start takes priority if the same press also reaches controller 1, so a shared Start input summons or dismisses the reflection without opening or closing a ring menu. Controller 1 Start works normally when controller 3 Start is released.
+
 After voluntary dismissal or an event despawn, wait **two seconds of gameplay** before pressing Start again. If killed, it must wait **one minute of gameplay**. Pauses and blocked gameplay can extend those waits. Reforming takes a fresh snapshot of the Boy. A one-pixel blue outline follows the Boy's portrait silhouette when the reflection is absent and ready to form. The outline disappears while formed, during cooldowns, or when formation is blocked.
 
 **Snes9x save states:** loading a state can restore stale Multitap routing even if Joypad 3 is enabled and mapped. After loading, select ordinary joypads in the Input menu, then select **Multi Player 5 / Multitap** again before pressing controller 3's Start.
 
-The third-player feature has limited full-campaign coverage. Full immunity to enemy/area spells and status effects, all charged/projectile weapon EXP paths, crowded palettes and every cutscene interaction still need further validation. Its palette can fall back to the Boy's colors when no unused palette is available. The reflection can also obstruct narrow paths; dismiss it to clear the way. [Technical notes and test coverage](Build/ShadowPrototype/README.md) and [2.4 validation notes](Build/GrowthPrototype/README.md) record the current limits.
+The third-player feature has limited full-campaign coverage. Full immunity to enemy/area spells and status effects, all charged/projectile weapon EXP paths, crowded palettes and every cutscene interaction still need further validation. Its palette can fall back to the Boy's colors when no unused palette is available. The reflection can also obstruct narrow paths; dismiss it to clear the way. The [annotated ASM source](Build/Secret_of_Evermore_Casual_Run_v2.5.asm) documents the implementation.
 
 ## Less grinding
 
@@ -108,6 +110,7 @@ Several purchases and passages are more convenient:
 - A bead vendor sells **five beads for 75 Jewels** in place of a redundant rice vendor.
 - Two pots are removed to open the passage between Nobilia's vendor stalls.
 - Mud Pepper loot can be collected up to a carrying limit of **99**.
+- During the initial Prehistoria village visit, the hut NPC who rewards victory over the opening Raptors gives the **Magic Gourd** in place of a Grass Vest. He explains summoning, the blue portrait outline and controller 3 Start. Players who already own the Gourd receive the explanation; otherwise, players who do not qualify receive the jungle warning. Grass Vests remain available to buy.
 - Defeating the final/third Dark Forest copy awards the **Magic Gourd** if you do not already own it. The original Nobilia trade remains available, so players who acquire it earlier can summon the reflection earlier.
 
 ## Combat and equipment
@@ -165,34 +168,34 @@ Some characters have alternate dialogue that hints at memories of the previous c
 ## Installing
 
 1. Start with a **clean, unheadered U.S. ROM of Secret of Evermore**.
-2. Apply [Secret_of_Evermore_Casual_Run_v2.4.ips](Secret_of_Evermore_Casual_Run_v2.4.ips) using an IPS patcher.
+2. Apply [Secret_of_Evermore_Casual_Run_v2.5.ips](Secret_of_Evermore_Casual_Run_v2.5.ips) using an IPS patcher.
 3. Open the patched ROM in your SNES emulator.
 
-Existing 2.1-2.3 battery saves can be used. If your emulator matches saves by ROM filename, copy the battery save to match the new ROM's name. Players who already own the Magic Gourd can use the reflection immediately in eligible areas. The new Dark Forest reward is granted when that encounter is completed; it is not retroactively added to a save where the encounter is already finished.
+Existing 2.1-2.4 battery saves can be used. If your emulator matches saves by ROM filename, copy the battery save to match the new ROM's name. Players who already own the Magic Gourd can use the reflection immediately in eligible areas. The new Dark Forest reward is granted when that encounter is completed; it is not retroactively added to a save where the encounter is already finished.
 
 The patch contains the complete set of changes. Apply it to the original ROM, rather than over another version of Casual Run or a different hack.
 
 ### Building from source (optional)
 
-The [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.4.asm) includes technical comments for anyone interested in how the changes work.
+The [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.5.asm) includes technical comments for anyone interested in how the changes work.
 
 The single ASM file combines the patch and native documentation in ascending ROM address order, from bank `$C0` through `$FF`. Bank headings summarize function and byte coverage; routine, data-table, map-record and event-entry notes appear at their corresponding addresses beside the relevant patch blocks. A short opening guide covers address conventions, runtime RAM and source references. Native bytes inherited from the clean ROM are documented without emitting duplicate data, and undecoded areas remain labelled explicitly. No separate native ASM or documentation include is required to build.
 
 Change summaries explain the verified behavior of the main helpers. Commented symbolic instructions restore names and control flow from the matching release sources, while native before/after byte notes and printable text previews make data edits easier to inspect. Those symbolic lines are explanatory comments; the `org`/`db` statements remain the authoritative emitted bytes. Unattributed byte edits are not assigned speculative purposes.
 
-The ASM is self-contained and needs no documentation generator to build. Its output has been checked against the approved v2.4 ROM and IPS using both the existing builder and Asar. An explicit final zero byte ensures direct assemblers also emit the full 4 MiB image. This is an address-organized patch and reference, not a complete native disassembly.
+The ASM is self-contained and needs no documentation generator to build. Its output has been checked against the approved v2.5 ROM and IPS using both the existing builder and Asar. An explicit final zero byte ensures direct assemblers also emit the full 4 MiB image. This is an address-organized patch and reference, not a complete native disassembly.
 
 With Python installed, you can build from your clean ROM:
 
 ```powershell
-python Build/build.py "PATH_TO_CLEAN_ROM" Build/Secret_of_Evermore_Casual_Run_v2.4.sfc
+python Build/build.py "PATH_TO_CLEAN_ROM" Build/Secret_of_Evermore_Casual_Run_v2.5.sfc
 ```
 
-The required base is 3,145,728 bytes, with SHA-256 `17c864a76d498feb6479eee8e7d6807b951c66225033228622bb66754baab1db`. The resulting 4 MiB ROM has SHA-256 `620b6cde35ac77966f6ee1988561be38e4b848ae33dd9fed7612c0d8e6dda1c9`.
+The required base is 3,145,728 bytes, with SHA-256 `17c864a76d498feb6479eee8e7d6807b951c66225033228622bb66754baab1db`. The resulting 4 MiB ROM has SHA-256 `d0dabcc922937c506bd1ce0e52eed0025abaaadc80ae9c5395c8cded0aff2e26`.
 
 ## Roadmap
 
-The features above are available in **2.4**. The following additions remain planned; the larger content and audio expansion targets **3.0**.
+The features above are available in **2.5**. The following additions remain planned; the larger content and audio expansion targets **3.0**.
 
 ### Status Key
 

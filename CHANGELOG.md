@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.5
+
+- The Prehistoria village hut NPC's opening-Raptor victory reward is now the
+  Magic Gourd instead of a Grass Vest. Grass Vests can still be purchased.
+- The reward dialogue thanks the party, grants the Gourd, and explains the
+  reflection, blue portrait outline, and controller 3 Start command. Existing
+  Gourd ownership takes priority and gives the explanation, including in New
+  Game Plus. Nonqualifying visits without a Gourd use the jungle warning.
+- Uses native Gourd ownership and the original early reward qualification.
+  Repeat visits do not duplicate the reward; the old Grass Vest dialogue flag
+  and armor capacity do not block Gourd acquisition. The native Dog replies,
+  Nobilia trade and final Dark Forest copy reward remain available.
+- Controller 3 Start takes priority over an overlapping controller 1 Start,
+  preventing shared input from also opening or closing a ring menu. Independent
+  controller 1 Start and controller 2 join/drop retain their behavior.
+- Promoted the user-approved v2.5 Test 2 without changing ROM bytes. Default
+  builder, direct Asar assembly and independent IPS application reproduce the
+  same 4 MiB ROM. Emulator checks cover the reward branches and repeated
+  conversations, dialogue display, Start overlap, held Start, reflection
+  formation/dismissal and existing controller inputs.
+
 ## 2.4
 
 - Successful sniffed-ingredient pickups now award Dog growth according to form:
