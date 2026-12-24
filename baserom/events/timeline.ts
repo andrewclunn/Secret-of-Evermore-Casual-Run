@@ -1,4 +1,4 @@
-import { end, setByte, setFlag, setWord } from "../../src/event.ts"
+import { call, end, setByte, setFlag, setWord } from "../../src/event.ts"
 import { little, write } from "../../src/patch.ts"
 
 // The two event bodies share most writes. Keep the word and byte stores distinct.
@@ -32,4 +32,7 @@ export default [
     ...[0x234F, 0x2351, 0x2352, 0x2353, 0x2354].flatMap(ram => setByte(ram, 0)), end),
   initialize(0xFC801E, true),
   initialize(0xFD8000, false),
+
+  // Native entry points
+  write(0xDA879A, ...call(0xFD8000)),
 ]

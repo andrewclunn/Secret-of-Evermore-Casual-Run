@@ -29,6 +29,8 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Task | Start here |
 | --- | --- |
 | Edit New Game Plus | [Reset paths and preserved flags](mappings.md#new-game-plus) |
+| Find a former D2–DB bank edit | [Native event guide](mappings.md#native-event-edits), [scene conditions](../baserom/events/native-scenes.ts) and [mansion exterior](../baserom/events/mansion-exterior.ts) |
+| Change prices or inventory comparisons | [Shop and market prices](../baserom/events/prices.ts) and [loot and hut limits](../baserom/events/inventory-limits.ts) |
 | Change the bead deal or save dialogue | [Shops and save points](mappings.md#shops-and-save-points) |
 | Change shared formula growth | [Alchemy family table](mappings.md#alchemy-families) |
 | Edit 16×16 graphics | [Tile IDs and pixel format](mappings.md#tiles) |

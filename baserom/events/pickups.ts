@@ -65,4 +65,7 @@ export default [
     ...when(isIngredient(single), setWord(amount, 2)),
     0x18, ...offset(extra), ...readWord(amount), push, 0x31, 0x9B, // extra = amount - 1
     ...globalScript(0x3D), ...setWord(extra, 0), ...setWord(amount, 1), end),
+
+  // Native entry points
+  write(0xD2AA3A, ...call(0xF7F300), ...skip(0x0145)),
 ]

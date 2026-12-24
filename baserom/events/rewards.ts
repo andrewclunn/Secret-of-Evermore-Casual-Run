@@ -1,5 +1,5 @@
 import { little, repeat, write } from "../../src/patch.ts"
-import { call, end, globalScript, setFlag, setWord, when } from "../../src/event.ts"
+import { call, end, globalScript, nop, setFlag, setWord, skip, when } from "../../src/event.ts"
 
 // Event bit indexes relative to $2258. See docs/mappings.md#events.
 const crusaderSword = 0x0413 // $22DA bit 3
@@ -34,4 +34,9 @@ export default [
   write(0xD9C876, ...call(gourdReward)),
   ...repeat(0xD9C87A, 14, 1, 0x4D),
   reward(gourdReward, magicGourd, setFlag(magicGourd, true), 0x0B61),
+
+  // Native entry points
+  write(0xD4D54A, ...call(0xFCE400), ...skip(0x005F)),
+  write(0xD9D536, ...call(0xF7FE00), ...nop(1)),
+  write(0xD4D551, 0x03), // retained operand after the unconditional skip at $D4D54E
 ]

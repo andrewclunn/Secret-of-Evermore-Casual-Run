@@ -27,4 +27,7 @@ export default [
   ...trigger(0x0E40, 0xF7F1A0, 0x453, 0xD58E27),
   ...trigger(0x0E43, 0xF7F1DB, 0x452, 0xD58E19, [...reunite, ...movement]),
   ...trigger(0x0EA0, 0xF7F20C, 0x455, 0xD5982E),
+
+  // Native entry points
+  write(0xD594A3, ...call(0xF7F150)),
 ]

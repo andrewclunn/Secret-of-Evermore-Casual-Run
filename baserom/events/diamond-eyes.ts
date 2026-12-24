@@ -1,5 +1,5 @@
 import { box } from "../dialogue/windows.ts"
-import { globalScript, when, clearText, end, nop, pointer, showText, skip, small } from "../../src/event.ts"
+import { call, clearText, end, globalScript, nop, pointer, showText, skip, small, when } from "../../src/event.ts"
 import { little, write } from "../../src/patch.ts"
 
 const exchange = 0xF59500
@@ -21,4 +21,8 @@ export default [
   // Keep the pickup notice synchronized with display $121B in dialogue/bank-FA.ts.
   write(0xD6C1CD, clearText, 0x52, ...little(0x121B), 0xA7, 0x80, ...nop(1)),
   write(0xD6C1EB, ...showText(0x1221)),
+
+  // Native entry points
+  write(0xD6C1E0, ...call(0xF7F340), ...nop(1)),
+  write(0xD6C22A, ...call(0xF7F380), ...nop(1)),
 ]

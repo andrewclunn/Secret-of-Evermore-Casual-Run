@@ -1,16 +1,14 @@
 import { little } from "./patch.ts"
 
 // Event scripts use packed upper half-banks starting at $D28000.
-export function pointer(cpu: number) {
+export function pointer(cpu: number, bank: "mirror" | "canonical" = "mirror") {
   if (!Number.isInteger(cpu) || cpu < 0xd28000 || cpu > 0xffffff || !(cpu & 0x8000))
     throw Error("Invalid event address " + cpu.toString(16))
-  return little(((cpu >>> 16) - 0xd2) * 0x8000 + (cpu & 0x7fff), 3)
+  return little((bank === "canonical" ? 0x200000 : 0) + ((cpu >>> 16) - 0xd2) * 0x8000 + (cpu & 0x7fff), 3)
 }
 
 export function call(cpu: number, bank: "mirror" | "canonical" = "mirror") {
-  const target = pointer(cpu)
-  if (bank === "canonical") target[2] |= 0x20
-  return [0x29, ...target]
+  return [0x29, ...pointer(cpu, bank)]
 }
 export const skip = (bytes: number) => [0x04, ...little(bytes)]
 export const setFlag = (id: number, value: boolean) => [0x0c, ...little(id), value ? 0xb1 : 0xb0]

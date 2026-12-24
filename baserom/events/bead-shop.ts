@@ -22,4 +22,7 @@ export default [
     ...setWord(reason, 4), ...call(0xD2CDBE), ...branch(0xFB8068, close),
     ...setWord(reason, 3), hide, ...call(0xD2CDB3),
     hide, clearText, 0x2D, 8, 0, end),
+
+  // Native entry points
+  write(0xD6846B, ...call(0xFB801F), end),
 ]

@@ -1,4 +1,4 @@
-import { pointer, end } from "../../src/event.ts"
+import { call, end, nop, pointer } from "../../src/event.ts"
 import { little, write } from "../../src/patch.ts"
 
 // $F7EA00 translates synthetic X values $84–$98 into position and appearance.
@@ -62,9 +62,7 @@ export const box = {
 
 function preset(id: number, selector: number, y: number, width: number, height: number, opcode?: number) {
   const address = 0xF7E900 + (id - 2) * 10
-  const target = pointer(address)
-  // Global scripts retain the canonical bank encoding used by 2.6.
-  target[2] |= 0x20
+  const target = pointer(address, "canonical")
   return [
     write(0xD2990B + id * 3, ...target),
     write(address, ...openBox(selector, y, width, height, opcode), end),
@@ -73,6 +71,16 @@ function preset(id: number, selector: number, y: number, width: number, height: 
 
 function say(id: number, selector: number, y: number, width: number, height: number) {
   return [...openBox(selector, y, width, height), 0x51, ...little(id)]
+}
+
+// Keep each original call with the expansion slot it owns. Two early
+// entries omit $5A, so their payload is one byte shorter.
+function relocated(site: number, padding: number, entry: number, id: number,
+                   selector: number, y: number, width: number, height: number, prefix = true) {
+  return [
+    write(site, ...call(entry), ...nop(padding)),
+    write(entry, ...(prefix ? [0x5A] : []), ...say(id, selector, y, width, height), end),
+  ]
 }
 
 export default [
@@ -110,35 +118,40 @@ export default [
   write(0xF7F700, ...say(0x1D91, 0x92, 2, 26, 7), 0x55, end),
   write(0xF7F740, ...say(0x1D94, 0x92, 2, 26, 7), 0x55, end),
   write(0xF7FA00, 0x5A, ...say(0x2055, 0x92, 2, 26, 7), end),
-  write(0xF7FB00, ...say(0x18E4, 0x02, 2, 20, 5), end),
-  write(0xF7FB0D, ...say(0x18E7, 0x0C, 2, 16, 5), end),
-  write(0xF7FB1A, 0x5A, ...say(0x2025, 0x0C, 2, 18, 5), end),
-  write(0xF7FB28, 0x5A, ...say(0x202B, 0x84, 18, 30, 6), end),
-  write(0xF7FB36, 0x5A, ...say(0x202E, 0x02, 2, 18, 7), end),
-  write(0xF7FB44, 0x5A, ...say(0x2031, 0x0C, 2, 18, 5), end),
-  write(0xF7FB52, 0x5A, ...say(0x2034, 0x0C, 2, 18, 7), end),
-  write(0xF7FB60, 0x5A, ...say(0x2037, 0x92, 2, 26, 7), end),
-  write(0xF7FB6E, 0x5A, ...say(0x203A, 0x92, 2, 26, 7), end),
-  write(0xF7FB7C, 0x5A, ...say(0x203D, 0x0C, 2, 18, 7), end),
-  write(0xF7FB8A, 0x5A, ...say(0x2040, 0x92, 2, 26, 7), end),
-  write(0xF7FB98, 0x5A, ...say(0x2043, 0x84, 18, 30, 6), end),
-  write(0xF7FBA6, 0x5A, ...say(0x2049, 0x92, 2, 26, 7), end),
-  write(0xF7FBB4, 0x5A, ...say(0x204C, 0x84, 18, 30, 6), end),
-  write(0xF7FBC2, 0x5A, ...say(0x204F, 0x92, 2, 26, 7), end),
-  write(0xF7FBD0, 0x5A, ...say(0x2052, 0x84, 18, 30, 6), end),
-  write(0xF7FBDE, 0x5A, ...say(0x2058, 0x92, 2, 26, 7), end),
-  write(0xF7FBEC, 0x5A, ...say(0x205B, 0x84, 18, 30, 6), end),
-  write(0xF7FBFA, 0x5A, ...say(0x205E, 0x92, 2, 26, 7), end),
-  write(0xF7FC08, 0x5A, ...say(0x2061, 0x0C, 2, 18, 7), end),
-  write(0xF7FC16, 0x5A, ...say(0x2064, 0x06, 2, 24, 7), end),
-  write(0xF7FC24, 0x5A, ...say(0x1770, 0x84, 18, 30, 6), end),
-  write(0xF7FC32, 0x5A, ...say(0x1773, 0x84, 18, 30, 6), end),
-  write(0xF7FC40, 0x5A, ...say(0x1776, 0x84, 18, 30, 6), end),
-  write(0xF7FC4E, 0x5A, ...say(0x1779, 0x02, 2, 18, 5), end),
-  write(0xF7FC5C, 0x5A, ...say(0x1755, 0x0C, 2, 18, 5), end),
-  write(0xF7FC6A, 0x5A, ...say(0x1713, 0x92, 2, 26, 7), end),
-  write(0xF7FC78, 0x5A, ...say(0x171C, 0x84, 18, 30, 6), end),
-  write(0xF7FC86, 0x5A, ...say(0x1722, 0x92, 2, 26, 7), end),
-  write(0xF7FC94, 0x5A, ...say(0x173D, 0x84, 18, 30, 6), end),
-  write(0xF7FCA2, 0x5A, ...say(0x1740, 0x92, 2, 26, 7), end),
+  ...relocated(0xD8C91E, 1, 0xF7FB00, 0x18E4, 0x02, 2, 20, 5, false),
+  ...relocated(0xD8C92A, 1, 0xF7FB0D, 0x18E7, 0x0C, 2, 16, 5, false),
+  ...relocated(0xDABFDE, 2, 0xF7FB1A, 0x2025, 0x0C, 2, 18, 5),
+  ...relocated(0xDAC011, 2, 0xF7FB28, 0x202B, 0x84, 18, 30, 6),
+  ...relocated(0xDAC01C, 2, 0xF7FB36, 0x202E, 0x02, 2, 18, 7),
+  ...relocated(0xDAC02B, 2, 0xF7FB44, 0x2031, 0x0C, 2, 18, 5),
+  ...relocated(0xDAC040, 2, 0xF7FB52, 0x2034, 0x0C, 2, 18, 7),
+  ...relocated(0xDAC08A, 2, 0xF7FB60, 0x2037, 0x92, 2, 26, 7),
+  ...relocated(0xDAC0B0, 2, 0xF7FB6E, 0x203A, 0x92, 2, 26, 7),
+  ...relocated(0xDAC0BA, 2, 0xF7FB7C, 0x203D, 0x0C, 2, 18, 7),
+  ...relocated(0xDAC0C4, 2, 0xF7FB8A, 0x2040, 0x92, 2, 26, 7),
+  ...relocated(0xDAC0CB, 2, 0xF7FB98, 0x2043, 0x84, 18, 30, 6),
+  ...relocated(0xDAC1BA, 2, 0xF7FBA6, 0x2049, 0x92, 2, 26, 7),
+  ...relocated(0xDAC1C4, 2, 0xF7FBB4, 0x204C, 0x84, 18, 30, 6),
+  ...relocated(0xDAC1CF, 2, 0xF7FBC2, 0x204F, 0x92, 2, 26, 7),
+  ...relocated(0xDAC1D9, 2, 0xF7FBD0, 0x2052, 0x84, 18, 30, 6),
+  ...relocated(0xDAC300, 2, 0xF7FBDE, 0x2058, 0x92, 2, 26, 7),
+  ...relocated(0xDAC30A, 2, 0xF7FBEC, 0x205B, 0x84, 18, 30, 6),
+  ...relocated(0xDAC31F, 2, 0xF7FBFA, 0x205E, 0x92, 2, 26, 7),
+  ...relocated(0xDAC34F, 2, 0xF7FC08, 0x2061, 0x0C, 2, 18, 7),
+  ...relocated(0xDAC35A, 2, 0xF7FC16, 0x2064, 0x06, 2, 24, 7),
+  ...relocated(0xD89EEA, 1, 0xF7FC24, 0x1770, 0x84, 18, 30, 6),
+  ...relocated(0xD89F0E, 1, 0xF7FC32, 0x1773, 0x84, 18, 30, 6),
+  ...relocated(0xD89F23, 1, 0xF7FC40, 0x1776, 0x84, 18, 30, 6),
+  ...relocated(0xD89F2C, 1, 0xF7FC4E, 0x1779, 0x02, 2, 18, 5),
+  ...relocated(0xD89AC9, 2, 0xF7FC5C, 0x1755, 0x0C, 2, 18, 5),
+  ...relocated(0xD8970D, 1, 0xF7FC6A, 0x1713, 0x92, 2, 26, 7),
+  ...relocated(0xD8971F, 1, 0xF7FC78, 0x171C, 0x84, 18, 30, 6),
+  ...relocated(0xD8972C, 1, 0xF7FC86, 0x1722, 0x92, 2, 26, 7),
+  ...relocated(0xD8976A, 1, 0xF7FC94, 0x173D, 0x84, 18, 30, 6),
+  ...relocated(0xD89772, 1, 0xF7FCA2, 0x1740, 0x92, 2, 26, 7),
+
+  // Native entry points
+  write(0xDA8CC4, ...call(0xF7F6C0), ...nop(5)),
+  write(0xDA9088, ...call(0xF7F700), ...nop(5)),
+  write(0xDA9099, ...call(0xF7F740), ...nop(3)),
 ]

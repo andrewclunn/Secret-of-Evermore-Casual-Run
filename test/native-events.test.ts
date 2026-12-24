@@ -1,0 +1,74 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { digest, usa } from "../src/rom.ts"
+import { call, pointer } from "../src/event.ts"
+import { type Patch } from "../src/patch.ts"
+import prices, { stock } from "../baserom/events/prices.ts"
+import limits from "../baserom/events/inventory-limits.ts"
+import mansion from "../baserom/events/mansion-exterior.ts"
+import windows from "../baserom/dialogue/windows.ts"
+import saves from "../baserom/events/save-points.ts"
+
+function at(patches: Patch[], site: number) {
+  const patch = patches.find(p => p.address === site)
+  assert.ok(patch, site.toString(16))
+  return Buffer.from(patch.data)
+}
+
+test("the monk checks and deducts the same price and both skips rejoin native code", () => {
+  const check = at(prices, 0xD5C0D9)
+  const debit = at(prices, 0xD5C0F7)
+  assert.equal(check.readUIntLE(4, 3), 500)
+  assert.deepEqual(check.subarray(1, 7), debit.subarray(1))
+  assert.equal(0xD5C0D9 + check.length + check.readInt16LE(7), 0xD5C16F)
+  const sale = at(prices, 0xD5E8A1)
+  assert.equal(0xD5E8B2 + sale.readInt16LE(15), 0xD5E8C6)
+  assert.equal(sale[12], 100)
+})
+
+test("the mansion sequence rejoins at the original position write", () => {
+  const scene = at(mansion, 0xD2EF99)
+  assert.equal(0xD2EF99 + scene.length, 0xD2F022)
+  assert.ok(scene.includes(Buffer.from([0xA3, 0x18, 0x51, 0x58, 5, 0x51, 0x5B, 5, 0x55])))
+})
+
+test("each relocated dialogue entry has one padded native caller", () => {
+  const entries = windows.filter(p => p.address >= 0xF7FB00 && p.address <= 0xF7FCA2)
+  assert.equal(entries.length, 31)
+  for (const { address, data } of entries) {
+    const callers = windows.filter(p => p.address < 0xE00000 &&
+      call(address).every((v, i) => p.data[i] === v))
+    assert.equal(callers.length, 1)
+    assert.ok(callers[0].data.slice(4).every(v => v === 0x4D))
+    assert.equal(data.length, address < 0xF7FB1A ? 13 : 14)
+    assert.equal(data.at(-1), 0)
+  }
+})
+
+test("canonical NPC directory entries have no call opcode", () => {
+  assert.deepEqual(pointer(0xF69500), [0, 0x15, 0x12])
+  assert.deepEqual([...at(saves, 0xD28E25)], [0, 0x15, 0x32])
+})
+
+if (process.env.SOE_ROM) {
+  const base = readFileSync(process.env.SOE_ROM)
+  assert.equal(digest(base), usa.sha256)
+  test("all nine inventory comparisons change only the compact limit", () => {
+    assert.equal(limits.length, 9)
+    for (const {address, data} of limits) {
+      const original = base.subarray(address - usa.start, address - usa.start + data.length)
+      const differences = data.flatMap((v, i) => v === original[i] ? [] : [[original[i], v]])
+      assert.deepEqual(differences, [[0x36, 0x39]])
+    }
+  })
+  test("shop item operands keep their US width and only the price changes", () => {
+    assert.equal(stock.length, 8)
+    for (const [site, , price] of stock) {
+      const data = at(prices, site)
+      const start = site - usa.start
+      assert.deepEqual(data.subarray(0, -2), base.subarray(start, start + data.length - 2))
+      assert.equal(data.readUInt16LE(data.length - 2), price)
+    }
+  })
+}

@@ -1,4 +1,4 @@
-import { answer, call, clearText, delay, end, globalScript, setFlag, setWord, showText, when } from "../../src/event.ts"
+import { answer, call, clearText, delay, end, globalScript, nop, pointer, setFlag, setWord, showText, when } from "../../src/event.ts"
 import { little, write } from "../../src/patch.ts"
 import { box } from "../dialogue/windows.ts"
 
@@ -59,4 +59,21 @@ export default [
     ...when(yes(0x2FB), [clearText, ...save, ...beetle, ...showText(0x1C50)],
       [clearText, ...beetle, ...showText(0x1C53)]), clearText, ...leave, end),
   write(0xF7E600, ...offer(0x2FEB), ...leave, end),
+
+  // Native entry points
+  write(0xD28294 + 0x0B91, ...pointer(0xF69500, "canonical")), // $D28E25 in the script directory
+  write(0xD4DE20, ...call(0xF69200, "canonical")),
+  write(0xD4DE75, ...call(0xF69200, "canonical")),
+  write(0xD4E72D, ...call(0xF69600, "canonical")),
+  write(0xD4E741, ...call(0xF69600, "canonical")),
+  write(0xD4E76D, ...call(0xF69600, "canonical"), end),
+  write(0xD4E790, ...call(0xF69600, "canonical")),
+  write(0xD5B22D, ...call(0xF69300, "canonical")),
+  write(0xD5B254, ...call(0xF69300, "canonical")),
+  write(0xD5B26A, ...call(0xF69300, "canonical")),
+  write(0xD8B44C, ...call(0xF7E600), end, ...nop(1)),
+  write(0xDB9A31, ...call(0xF694C0, "canonical"), end),
+  write(0xDBCEFE, ...call(0xF69400, "canonical")),
+  write(0xDBCF0E, ...call(0xF69400, "canonical"), end),
+  write(0xDBCF61, ...call(0xF69480, "canonical"), end),
 ]

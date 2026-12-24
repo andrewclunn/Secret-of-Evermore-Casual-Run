@@ -30,6 +30,8 @@ import dialogueBankFB from "./dialogue/bank-FB.ts"
 import dialogueBankFD from "./dialogue/bank-FD.ts"
 import dialogueBankFE from "./dialogue/bank-FE.ts"
 import dialogueBankFF from "./dialogue/bank-FF.ts"
+import dialogueFinalScenes from "./dialogue/final-scenes.ts"
+import dialogueInlineWindows from "./dialogue/inline-windows.ts"
 import dialogueSites from "./dialogue/sites.ts"
 import dialogueWindowChecks from "./dialogue/window-checks.ts"
 import dialogueWindowFragments from "./dialogue/window-fragments.ts"
@@ -44,22 +46,16 @@ import engineNativeCalls from "./engine/native-calls.ts"
 import engineOther from "./engine/other.ts"
 import engineSystem from "./engine/system.ts"
 import eventsArena from "./events/arena.ts"
-import eventsBankD2 from "./events/bank-D2.ts"
-import eventsBankD3 from "./events/bank-D3.ts"
-import eventsBankD4 from "./events/bank-D4.ts"
-import eventsBankD5 from "./events/bank-D5.ts"
-import eventsBankD6 from "./events/bank-D6.ts"
-import eventsBankD7 from "./events/bank-D7.ts"
-import eventsBankD8 from "./events/bank-D8.ts"
-import eventsBankD9 from "./events/bank-D9.ts"
-import eventsBankDA from "./events/bank-DA.ts"
-import eventsBankDB from "./events/bank-DB.ts"
 import eventsBeadShop from "./events/bead-shop.ts"
 import eventsBlimp from "./events/blimp.ts"
 import eventsBookcase from "./events/bookcase.ts"
 import eventsDiamondEyes from "./events/diamond-eyes.ts"
+import eventsInventoryLimits from "./events/inventory-limits.ts"
+import eventsMansionExterior from "./events/mansion-exterior.ts"
+import eventsNativeScenes from "./events/native-scenes.ts"
 import eventsNewGamePlus from "./events/new-game-plus.ts"
 import eventsPickups from "./events/pickups.ts"
+import eventsPrices from "./events/prices.ts"
 import eventsProfessor from "./events/professor.ts"
 import eventsRewards from "./events/rewards.ts"
 import eventsSavePoints from "./events/save-points.ts"
@@ -118,6 +114,8 @@ export default function modules(base: Buffer): Module[] {
     { name: "dialogue/bank-FD", patches: dialogueBankFD },
     { name: "dialogue/bank-FE", patches: dialogueBankFE },
     { name: "dialogue/bank-FF", patches: dialogueBankFF },
+    { name: "dialogue/final-scenes", patches: dialogueFinalScenes },
+    { name: "dialogue/inline-windows", patches: dialogueInlineWindows },
     { name: "dialogue/sites", patches: dialogueSites },
     { name: "dialogue/window-checks", patches: dialogueWindowChecks },
     { name: "dialogue/window-fragments", patches: dialogueWindowFragments },
@@ -132,22 +130,16 @@ export default function modules(base: Buffer): Module[] {
     { name: "engine/other", patches: engineOther },
     { name: "engine/system", patches: engineSystem },
     { name: "events/arena", patches: eventsArena },
-    { name: "events/bank-D2", patches: eventsBankD2 },
-    { name: "events/bank-D3", patches: eventsBankD3 },
-    { name: "events/bank-D4", patches: eventsBankD4 },
-    { name: "events/bank-D5", patches: eventsBankD5 },
-    { name: "events/bank-D6", patches: eventsBankD6 },
-    { name: "events/bank-D7", patches: eventsBankD7 },
-    { name: "events/bank-D8", patches: eventsBankD8 },
-    { name: "events/bank-D9", patches: eventsBankD9 },
-    { name: "events/bank-DA", patches: eventsBankDA },
-    { name: "events/bank-DB", patches: eventsBankDB },
     { name: "events/bead-shop", patches: eventsBeadShop },
     { name: "events/blimp", patches: eventsBlimp },
     { name: "events/bookcase", patches: eventsBookcase },
     { name: "events/diamond-eyes", patches: eventsDiamondEyes },
+    { name: "events/inventory-limits", patches: eventsInventoryLimits },
+    { name: "events/mansion-exterior", patches: eventsMansionExterior },
+    { name: "events/native-scenes", patches: eventsNativeScenes },
     { name: "events/new-game-plus", patches: eventsNewGamePlus },
     { name: "events/pickups", patches: eventsPickups },
+    { name: "events/prices", patches: eventsPrices },
     { name: "events/professor", patches: eventsProfessor },
     { name: "events/rewards", patches: eventsRewards },
     { name: "events/save-points", patches: eventsSavePoints },

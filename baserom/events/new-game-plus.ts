@@ -53,4 +53,7 @@ export default [
     ...showText(0x0819), ...takeAnswer, ...branch(0xFA8411, finish, choice(0)),
     ...branch(0xFA841A, alternate), ...showText(0x0816), ...branch(0xFA8420, askAgain)),
   restart(alternate, false),
+
+  // Native entry points
+  write(0xD4D12A, ...call(0xFA8000), end),
 ]
