@@ -1,14 +1,14 @@
 # Secret of Evermore: Casual Run
 
-**Version 2.5**
+**Version 2.6**
 
 Casual Run makes *Secret of Evermore* faster to play and easier to enjoy, with more direct controls, less grinding, better rewards, revised dialogue, optional multiplayer, and New Game Plus. It keeps the original game's story, exploration, puzzles, and SNES presentation while smoothing out many of its frustrations.
 
 This document describes what changes **compared with the original game**.
 
-For the changes introduced in **2.1**, **2.2**, **2.3**, **2.4** and **2.5**, see the [changelog](CHANGELOG.md).
+For the changes introduced in **2.1**, **2.2**, **2.3**, **2.4**, **2.5** and **2.6**, see the [changelog](CHANGELOG.md).
 
-[Download the v2.5 IPS patch](Secret_of_Evermore_Casual_Run_v2.5.ips) | [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.5.asm)
+[Download the v2.6 IPS patch](Secret_of_Evermore_Casual_Run_v2.6.ips) | [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.6.asm)
 
 ## Controls and menus
 
@@ -64,7 +64,7 @@ After voluntary dismissal or an event despawn, wait **two seconds of gameplay** 
 
 **Snes9x save states:** loading a state can restore stale Multitap routing even if Joypad 3 is enabled and mapped. After loading, select ordinary joypads in the Input menu, then select **Multi Player 5 / Multitap** again before pressing controller 3's Start.
 
-The third-player feature has limited full-campaign coverage. Full immunity to enemy/area spells and status effects, all charged/projectile weapon EXP paths, crowded palettes and every cutscene interaction still need further validation. Its palette can fall back to the Boy's colors when no unused palette is available. The reflection can also obstruct narrow paths; dismiss it to clear the way. The [annotated ASM source](Build/Secret_of_Evermore_Casual_Run_v2.5.asm) documents the implementation.
+The third-player feature has limited full-campaign coverage. Full immunity to enemy/area spells and status effects, all charged/projectile weapon EXP paths, crowded palettes and every cutscene interaction still need further validation. Its palette can fall back to the Boy's colors when no unused palette is available. The reflection can also obstruct narrow paths; dismiss it to clear the way. The [annotated ASM source](Build/Secret_of_Evermore_Casual_Run_v2.6.asm) documents the implementation.
 
 ## Less grinding
 
@@ -146,7 +146,7 @@ Navigation and progression fixes reduce the chances of getting stuck when revisi
 - Queen's Key handling and dungeon revisit behavior are corrected.
 - Tinker's workshop progresses properly after major story events.
 - Tiny's lair can be left and re-entered without the associated softlock.
-- The Pyramid has clearer gate symbols, a reopened return passage, and corrected Dog separation behavior.
+- The Pyramid has clearer gate symbols, a reopened return passage, and corrected Dog separation behavior. The four pressure-panel doors remain open once activated, including when leaving and reentering the lower floor. Before the Boy and Dog reunite, only the Boy can use the Pyramid stairs and upper-level entrances/exits; the Dog's entrance water jump is one-way.
 - Three lit floor tiles connect the lower corridor to the upper path in Dog Maze III.
 - Both automatic spear throws in the Halls work as intended.
 - Omnitopia traversal is smoother, with opened vertical pipes, reduced sentry friction, and vent/hatch interaction while holding B to walk.
@@ -168,34 +168,34 @@ Some characters have alternate dialogue that hints at memories of the previous c
 ## Installing
 
 1. Start with a **clean, unheadered U.S. ROM of Secret of Evermore**.
-2. Apply [Secret_of_Evermore_Casual_Run_v2.5.ips](Secret_of_Evermore_Casual_Run_v2.5.ips) using an IPS patcher.
+2. Apply [Secret_of_Evermore_Casual_Run_v2.6.ips](Secret_of_Evermore_Casual_Run_v2.6.ips) using an IPS patcher.
 3. Open the patched ROM in your SNES emulator.
 
-Existing 2.1-2.4 battery saves can be used. If your emulator matches saves by ROM filename, copy the battery save to match the new ROM's name. Players who already own the Magic Gourd can use the reflection immediately in eligible areas. The new Dark Forest reward is granted when that encounter is completed; it is not retroactively added to a save where the encounter is already finished.
+Existing 2.1–2.5 battery saves can be used. Start from a battery save rather than a save state if you have encountered the Pyramid character-switching bug. If your emulator matches saves by ROM filename, copy the battery save to match the new ROM's name. Players who already own the Magic Gourd can use the reflection immediately in eligible areas. The new Dark Forest reward is granted when that encounter is completed; it is not retroactively added to a save where the encounter is already finished.
 
 The patch contains the complete set of changes. Apply it to the original ROM, rather than over another version of Casual Run or a different hack.
 
 ### Building from source (optional)
 
-The [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.5.asm) includes technical comments for anyone interested in how the changes work.
+The [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.6.asm) includes technical comments for anyone interested in how the changes work.
 
 The single ASM file combines the patch and native documentation in ascending ROM address order, from bank `$C0` through `$FF`. Bank headings summarize function and byte coverage; routine, data-table, map-record and event-entry notes appear at their corresponding addresses beside the relevant patch blocks. A short opening guide covers address conventions, runtime RAM and source references. Native bytes inherited from the clean ROM are documented without emitting duplicate data, and undecoded areas remain labelled explicitly. No separate native ASM or documentation include is required to build.
 
 Change summaries explain the verified behavior of the main helpers. Commented symbolic instructions restore names and control flow from the matching release sources, while native before/after byte notes and printable text previews make data edits easier to inspect. Those symbolic lines are explanatory comments; the `org`/`db` statements remain the authoritative emitted bytes. Unattributed byte edits are not assigned speculative purposes.
 
-The ASM is self-contained and needs no documentation generator to build. Its output has been checked against the approved v2.5 ROM and IPS using both the existing builder and Asar. An explicit final zero byte ensures direct assemblers also emit the full 4 MiB image. This is an address-organized patch and reference, not a complete native disassembly.
+The ASM is self-contained and needs no documentation generator to build. Its output has been checked against the approved v2.6 ROM and IPS using the existing builder and independent IPS application. An explicit final zero byte ensures direct assemblers also emit the full 4 MiB image. This is an address-organized patch and reference, not a complete native disassembly.
 
 With Python installed, you can build from your clean ROM:
 
 ```powershell
-python Build/build.py "PATH_TO_CLEAN_ROM" Build/Secret_of_Evermore_Casual_Run_v2.5.sfc
+python Build/build.py "PATH_TO_CLEAN_ROM" Build/Secret_of_Evermore_Casual_Run_v2.6.sfc
 ```
 
-The required base is 3,145,728 bytes, with SHA-256 `17c864a76d498feb6479eee8e7d6807b951c66225033228622bb66754baab1db`. The resulting 4 MiB ROM has SHA-256 `d0dabcc922937c506bd1ce0e52eed0025abaaadc80ae9c5395c8cded0aff2e26`.
+The required base is 3,145,728 bytes, with SHA-256 `17c864a76d498feb6479eee8e7d6807b951c66225033228622bb66754baab1db`. The resulting 4 MiB ROM has SHA-256 `4efb07eb3fd2a4d11bd31a6b05367d5bbdd65ddf145a14603c9752687569c447`.
 
 ## Roadmap
 
-The features above are available in **2.5**. The following additions remain planned; the larger content and audio expansion targets **3.0**.
+The features above are available in **2.6**. The following additions remain planned; the larger content and audio expansion targets **3.0**.
 
 ### Status Key
 

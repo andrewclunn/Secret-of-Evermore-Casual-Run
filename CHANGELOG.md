@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.6
+
+- Fixes the Pyramid character-switching and staircase issue reported in #5.
+  Before reunion, only the Boy can use the stairs and upper-floor exterior
+  transitions. The Pyramid Select scripts use the actual selected character
+  instead of a temporary script actor; original coordinate saves remain intact.
+- The four Dog pressure-panel doors latch open and restore their open state
+  and depressed panels when the lower floor is reloaded. Their flags reset
+  on both New Game Plus and ordinary-timeline resets.
+- The Dog's entrance water jump is now one-way inward to prevent an apparent
+  exit through a closed gate.
+- Corrects Blimp's ingredient offer window theme after teaching Revive and
+  Crush, and assigns Cecil's theme to the NG+ arena audience interruption.
+- Promoted the user-tested v2.6QA6 ROM without changing any ROM bytes.
+  The cumulative ASM and IPS independently reproduce the approved 4 MiB ROM.
+
 ## 2.5
 
 - The Prehistoria village hut NPC's opening-Raptor victory reward is now the
