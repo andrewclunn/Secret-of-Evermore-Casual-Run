@@ -29,6 +29,10 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Task | Start here |
 | --- | --- |
 | Edit level thresholds | [Boy, Dog and alchemy progression](../baserom/progression/experience.ts) |
+| Inspect or edit a map cell | [Grid lookup and editing example](mappings.md#grids) |
+| Change enemy rewards or stats | [Characters](../baserom/combat/characters.ts) and [stat curves](../baserom/progression/stats.ts) |
+| Edit text boxes | [Window presets and styles](../baserom/dialogue/windows.ts) |
+| Edit controller inputs | [Button translation](../baserom/controls/buttons.ts) |
 | Move map triggers | [Pyramid, Market and White Castle](../baserom/maps/) |
 | Change charge behavior | [Running](../baserom/controls/running.ts) and [control helpers](../baserom/controls/multiplayer.ts) |
 | Change Dog form switching or rewards | [L-button handler](../baserom/dog/form.ts), [sniff dispatcher](../baserom/dog/sniff.ts), [growth](../baserom/dog/growth.ts) |
@@ -36,12 +40,14 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Adjust Pyramid logic | [Doors and timeline resets](../baserom/pyramid/doors.ts), [stairs, SELECT and water jump](../baserom/pyramid/transitions.ts) |
 | Change a speaker or scene | [Blimp](../baserom/events/blimp.ts), [arena interruption](../baserom/events/arena.ts) |
 | Edit words or redirects | [Dialogue banks](../baserom/dialogue/), [message and pointer encoder](../src/text.ts), [menu descriptions](../baserom/menu/descriptions.ts) |
-| Trace reused cartridge data | [Six relocations](../baserom/maps/relocations.ts) read directly from the clean input |
+| Trace reused cartridge data | [Seven relocations](../baserom/maps/relocations.ts) read directly from the clean input |
 | Investigate raw data | [Expansion](../baserom/expansion/), [events](../baserom/events/), [engine](../baserom/engine/) and the [address-ordered 2.6 notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm) |
 
 For an emulator address, find the TSV row whose CPU range contains it. For example, the panel restore routine at `$FCEB70` is at file offset `$3CEB70`. Search for `0xFCEB70` in TypeScript or `$FCEB70` in the legacy notes. The TSV covers module writes, excluding the generated checksum. Gaps can hold native code, implicit zero operands or padding. A gap alone does not establish free space.
 
 ## Make an edit
+
+**Map lookup.** Run `npm run map -- pyramid 25 61` to inspect a local X/Y cell without a cartridge dump. Map names are `pyramid`, `market` and `white-castle`. The [mapping guide](mappings.md#grids) explains record sharing and trigger offsets.
 
 **Dialogue.** Search for the spoken phrase. In [bank F1](../baserom/dialogue/bank-F1.ts), changing “Found a trade good.” to “Found a trade item.” preserves all 19 bytes.
 

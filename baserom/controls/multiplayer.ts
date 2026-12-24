@@ -63,7 +63,6 @@ export default [
   write(0xF00222, ...hex("F0 05 A9 89 4E 80 08 89 20")),
   write(0xF0022C, ...hex("F0 07 A9 37 4F 8F 42 0F 7E A9 01")),
   write(0xF00238, ...hex("85 E8 AD D9 FF C9 01 33 D0 01 6B DB 45 74 52 6E 58 60")),
-  write(0xF00250, ...hex("22 00 E5 FC 60 22 20 08 F5 60")),
   write(0xF00270, ...hex("48 64 E8 AD CF 4F C9 FF FF F0 1E A5 F2 89 01")),
   write(0xF00280, ...hex(`
     D0 0A A9 40 40 0D 25 0B 14 FA 80 08 A9 40 40 0D 25 0B 14 F6 68 5C 88 CD

@@ -186,6 +186,8 @@ npm run verify -- "path/to/Secret of Evermore (USA).sfc"
 
 The first command writes the ROM, IPS and an address map to `artifacts/`. The second rebuilds in memory and compares against the approved 2.6 ROM hash and published IPS. If you keep the clean dump as `base.sfc` in the project root, omit the path.
 
+To inspect a cell without a ROM, run `npm run map -- pyramid 25 61`. The [map guide](docs/mappings.md#grids) explains the reported record and trigger IDs.
+
 See the [editing guide](docs/README.md) for examples, tests, address conventions and porting notes. The [annotated ASM](Build/Secret_of_Evermore_Casual_Run_v2.6.asm) and [Python builder](Build/build.py) remain available to reproduce the original 2.6 release independently.
 
 ## Roadmap

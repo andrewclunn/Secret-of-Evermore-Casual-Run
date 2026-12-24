@@ -3,6 +3,11 @@ import { little, write } from "./patch.ts"
 // 65816 subset used by the recovered routines. Arithmetic and load immediates here are 16-bit.
 // Suffixes select direct page, long, indexed, indirect or immediate addressing.
 const modes = {
+  LDA_stack: [0xA3, 1],
+  ORA_stack: [0x03, 1],
+  STA_stack: [0x83, 1],
+  SBC_imm: [0xE9, 2],
+  ASL: [0x0A, 0],
   REP: [0xC2, 1],
   LDA_indirectLong: [0xA7, 1],
   INC_dp: [0xE6, 1],

@@ -2,13 +2,6 @@ import { write, hex, repeat } from "../../src/patch.ts"
 
 export default [
   write(0xD28E25, ...hex("00 15 32")),
-  write(0xD290CB, ...hex("C0 F1 12 60 F1 12 80 F1 12 A0 F1 12 DB F1 12")),
-  write(0xD29134, ...hex("0C F2 12")),
-  write(0xD29911, ...hex("00 E9 32 0A E9 32 14 E9 32 1E E9 32 28 E9 32 32 E9 32 3C E9 32 46 E9 32")),
-  write(0xD2992A, ...hex(`
-    E9 32 5A E9 32 64 E9 32 6E E9 32 78 E9 32 82 E9 32 8C E9 32 96 E9 32 A0
-    E9 32 AA E9 32 B4 E9 32 BE E9 32 C8 E9 32 D2 E9 32 DC E9 32
-  `)),
   write(0xD29E18, 0x47),
   write(0xD29E1A, ...hex("06 15")),
   write(0xD29E1D, 0x06),

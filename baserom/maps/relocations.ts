@@ -12,7 +12,8 @@ export function relocations(base: Buffer) {
     copy(0xF07263, 0xDEF682, 35199),
     copy(0xF67FC0, 0xC56F7B, 2115),
     copy(0xFC01AF, 0xDFAC9A, 670),
-    copy(0xFC4B33, 0xDFD0CB, 1048),
+    copy(0xFC4B34, 0xDFD0CC, 1047),
+    copy(0xFF30B9, 0xDCF17B, 242),
     copy(0xFF77B0, 0xDCFAD0, 34096),
   ]
 }

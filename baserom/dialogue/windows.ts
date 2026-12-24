@@ -1,0 +1,118 @@
+import { pointer, end } from "../../src/event.ts"
+import { little, write } from "../../src/patch.ts"
+
+// $F7EA00 translates synthetic X values $84–$98 into position and appearance.
+// See docs/mappings.md#windows for the native handler and data sources.
+type Style = [x: number, border: number, palette: number]
+
+export const styles: Style[] = [
+  [ 1, 0x1944, 0x0E], // 0x84
+  [19, 0x1934, 0x12], // 0x85
+  [ 2, 0x19A4, 0x06], // 0x86
+  [ 5, 0x19A4, 0x10], // 0x87
+  [ 2, 0x19A4, 0x02], // 0x88
+  [ 2, 0x19A4, 0x04], // 0x89
+  [ 3, 0x19A4, 0x06], // 0x8A
+  [ 4, 0x1934, 0x12], // 0x8B
+  [ 4, 0x1944, 0x12], // 0x8C
+  [ 3, 0x1944, 0x00], // 0x8D
+  [ 5, 0x1944, 0x04], // 0x8E
+  [ 3, 0x1944, 0x08], // 0x8F
+  [ 3, 0x1934, 0x00], // 0x90
+  [ 5, 0x1934, 0x04], // 0x91
+  [ 3, 0x1934, 0x08], // 0x92
+  [ 2, 0x19A4, 0x08], // 0x93
+  [ 5, 0x19A4, 0x0A], // 0x94
+  [ 4, 0x19A4, 0x08], // 0x95
+  [ 4, 0x1974, 0x0E], // 0x96
+  [ 3, 0x19A4, 0x10], // 0x97
+  [ 1, 0x1924, 0x0E], // 0x98
+]
+
+export function openBox(selector: number, y: number, width: number, height: number, opcode = 0x44) {
+  if (selector >= 0x80 && !styles[selector - 0x84]) throw Error("Unknown window selector")
+  return [0x54, 1, 0x55, opcode, 0, selector, y, width, height]
+}
+
+function preset(id: number, selector: number, y: number, width: number, height: number, opcode?: number) {
+  const address = 0xF7E900 + (id - 2) * 10
+  const target = pointer(address)
+  // Global scripts retain the canonical bank encoding used by 2.6.
+  target[2] |= 0x20
+  return [
+    write(0xD2990B + id * 3, ...target),
+    write(address, ...openBox(selector, y, width, height, opcode), end),
+  ]
+}
+
+function say(id: number, selector: number, y: number, width: number, height: number) {
+  return [...openBox(selector, y, width, height), 0x51, ...little(id)]
+}
+
+export default [
+  ...styles.map(([x, border, palette], i) =>
+    write(0xF7EB00 + i * 8, ...little(x), ...little(border), ...little(palette), 0, 0)),
+
+  // Global script ID, X or selector, Y, width, height, optional box opcode.
+  ...preset(0x02, 0x04, 10, 24, 8, 0x47),
+  ...preset(0x03, 0x03, 2, 26, 8),
+  ...preset(0x04, 0x84, 18, 30, 6),
+  ...preset(0x05, 0x85, 1, 12, 20),
+  ...preset(0x06, 0x86, 4, 28, 8),
+  ...preset(0x07, 0x87, 3, 24, 8),
+  ...preset(0x08, 0x88, 3, 28, 8),
+  ...preset(0x09, 0x89, 7, 28, 8),
+  ...preset(0x0A, 0x8A, 2, 26, 8),
+  ...preset(0x0B, 0x8B, 2, 24, 8),
+  ...preset(0x0C, 0x8C, 2, 24, 8),
+  ...preset(0x0D, 0x8D, 3, 26, 8),
+  ...preset(0x0E, 0x8E, 2, 24, 8),
+  ...preset(0x0F, 0x8F, 1, 26, 8),
+  ...preset(0x10, 0x90, 3, 26, 8),
+  ...preset(0x11, 0x91, 2, 24, 8),
+  ...preset(0x12, 0x92, 1, 26, 8),
+  ...preset(0x13, 0x93, 2, 28, 8),
+  ...preset(0x14, 0x94, 4, 24, 8),
+  ...preset(0x15, 0x95, 2, 26, 8),
+  ...preset(0x16, 0x96, 4, 24, 8),
+  ...preset(0x17, 0x97, 7, 26, 8),
+  ...preset(0x18, 0x98, 18, 30, 6),
+
+  // Local scripts, addressed independently by their callers.
+  write(0xF7F6C0, ...say(0x1D8B, 0x92, 2, 26, 7), 0x55,
+    ...say(0x1F08, 0x84, 18, 30, 6), 0x55, end),
+  write(0xF7F700, ...say(0x1D91, 0x92, 2, 26, 7), 0x55, end),
+  write(0xF7F740, ...say(0x1D94, 0x92, 2, 26, 7), 0x55, end),
+  write(0xF7FA00, 0x5A, ...say(0x2055, 0x92, 2, 26, 7), end),
+  write(0xF7FB00, ...say(0x18E4, 0x02, 2, 20, 5), end),
+  write(0xF7FB0D, ...say(0x18E7, 0x0C, 2, 16, 5), end),
+  write(0xF7FB1A, 0x5A, ...say(0x2025, 0x0C, 2, 18, 5), end),
+  write(0xF7FB28, 0x5A, ...say(0x202B, 0x84, 18, 30, 6), end),
+  write(0xF7FB36, 0x5A, ...say(0x202E, 0x02, 2, 18, 7), end),
+  write(0xF7FB44, 0x5A, ...say(0x2031, 0x0C, 2, 18, 5), end),
+  write(0xF7FB52, 0x5A, ...say(0x2034, 0x0C, 2, 18, 7), end),
+  write(0xF7FB60, 0x5A, ...say(0x2037, 0x92, 2, 26, 7), end),
+  write(0xF7FB6E, 0x5A, ...say(0x203A, 0x92, 2, 26, 7), end),
+  write(0xF7FB7C, 0x5A, ...say(0x203D, 0x0C, 2, 18, 7), end),
+  write(0xF7FB8A, 0x5A, ...say(0x2040, 0x92, 2, 26, 7), end),
+  write(0xF7FB98, 0x5A, ...say(0x2043, 0x84, 18, 30, 6), end),
+  write(0xF7FBA6, 0x5A, ...say(0x2049, 0x92, 2, 26, 7), end),
+  write(0xF7FBB4, 0x5A, ...say(0x204C, 0x84, 18, 30, 6), end),
+  write(0xF7FBC2, 0x5A, ...say(0x204F, 0x92, 2, 26, 7), end),
+  write(0xF7FBD0, 0x5A, ...say(0x2052, 0x84, 18, 30, 6), end),
+  write(0xF7FBDE, 0x5A, ...say(0x2058, 0x92, 2, 26, 7), end),
+  write(0xF7FBEC, 0x5A, ...say(0x205B, 0x84, 18, 30, 6), end),
+  write(0xF7FBFA, 0x5A, ...say(0x205E, 0x92, 2, 26, 7), end),
+  write(0xF7FC08, 0x5A, ...say(0x2061, 0x0C, 2, 18, 7), end),
+  write(0xF7FC16, 0x5A, ...say(0x2064, 0x06, 2, 24, 7), end),
+  write(0xF7FC24, 0x5A, ...say(0x1770, 0x84, 18, 30, 6), end),
+  write(0xF7FC32, 0x5A, ...say(0x1773, 0x84, 18, 30, 6), end),
+  write(0xF7FC40, 0x5A, ...say(0x1776, 0x84, 18, 30, 6), end),
+  write(0xF7FC4E, 0x5A, ...say(0x1779, 0x02, 2, 18, 5), end),
+  write(0xF7FC5C, 0x5A, ...say(0x1755, 0x0C, 2, 18, 5), end),
+  write(0xF7FC6A, 0x5A, ...say(0x1713, 0x92, 2, 26, 7), end),
+  write(0xF7FC78, 0x5A, ...say(0x171C, 0x84, 18, 30, 6), end),
+  write(0xF7FC86, 0x5A, ...say(0x1722, 0x92, 2, 26, 7), end),
+  write(0xF7FC94, 0x5A, ...say(0x173D, 0x84, 18, 30, 6), end),
+  write(0xF7FCA2, 0x5A, ...say(0x1740, 0x92, 2, 26, 7), end),
+]

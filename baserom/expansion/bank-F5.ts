@@ -42,8 +42,6 @@ export default [
   write(0xF50211, ...hex("8F 17 0B 7E 22 16 AC 8C AB C2 30 7A FA 68 28 A9 89 4E 8D A7 05 A9 02")),
   write(0xF50229, ...hex("0C A9 05 A9 01")),
   write(0xF5022F, ...hex("8D F0 32 6B")),
-  write(0xF50800, ...hex("AD 18 42 48 29 80 80 EB 48 A3 03 29 7F 7F 03 01 83 03 68 68 6B")),
-  write(0xF50820, ...hex("AD 1A 42 48 29 80 80 EB 48 A3 03 29 7F 7F 03 01 83 03 68 68 6B")),
   write(0xF50900, ...hex("C0 89 4E D0 1C AD BA 0A C9 1A")),
   write(0xF5090B, ...hex("D0 14 AD B7 4E 30 0B C9")),
   write(0xF50914, ...hex("04 90 06 A9")),

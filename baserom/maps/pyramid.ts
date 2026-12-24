@@ -1,7 +1,9 @@
-import { mapRecord, type Trigger } from "../../src/maps.ts"
+import { tiles } from "./data/pyramid-records.ts"
+import { rows } from "./data/pyramid-rows.ts"
+import { encodeGrid, mapRecord, type MapGrid, type Trigger } from "../../src/maps.ts"
 
-// See docs/mappings.md#maps. Tuple order is Y1, X1, Y2, X2, script ID.
-const steps: Trigger[] = [
+// See docs/mappings.md#maps. Y1, X1, exclusive Y2, exclusive X2, script ID.
+export const steps: Trigger[] = [
   [ 74,  31,  75,  33, 0x0D98],
   [ 77,  31,  78,  33, 0x0D9B],
   [ 74,  26,  75,  28, 0x0D9E],
@@ -51,7 +53,7 @@ const steps: Trigger[] = [
   [ 74,  91,  75,  93, 0x0DFE],
 ]
 
-const actions: Trigger[] = [
+export const actions: Trigger[] = [
   [ 71,  32,  73,  34, 0x0E01],
   [ 59,  28,  61,  30, 0x0E04],
   [ 25, 108,  27, 110, 0x0E07],
@@ -78,6 +80,15 @@ const actions: Trigger[] = [
   [ 71,  23,  73,  25, 0x0E46],
 ]
 
-export default mapRecord(0x55, 0xF01000,
-  [0x06, 0x0D, 0x78, 0x49, 0x17, 0x01, 0x42, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00],
+export const grid: MapGrid = {
+  originX: 6, originY: 13,
+  width: 120, height: 73,
+  address: 0xF014BA, end: 0xF07263,
+  rows, tiles
+}
+
+const triggers = mapRecord(0x55, 0xF01000,
+  [grid.originX, grid.originY, grid.width, grid.height, 0x17, 0x01, 0x42, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00],
   steps, actions, 443)
+
+export default [...triggers, encodeGrid(grid)]

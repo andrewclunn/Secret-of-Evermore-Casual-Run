@@ -1,5 +1,5 @@
 import { little, repeat, write } from "../../src/patch.ts"
-import { call, end, setFlag, setWord, when } from "../../src/event.ts"
+import { call, end, globalScript, setFlag, setWord, when } from "../../src/event.ts"
 
 // Event bit indexes relative to $2258. See docs/mappings.md#events.
 const crusaderSword = 0x0413 // $22DA bit 3
@@ -13,7 +13,18 @@ function reward(address: number, owned: number, grant: number[], message: number
   return write(address, ...when(missing, [...grant, ...notify]), end)
 }
 
+// Village hut. An owner always gets the explanation. A late visitor without
+// the charm gets the jungle warning. The grant falls through to the explanation.
+const explain = [0x51, ...little(0x08A9), end]
+const grant = [0x51, ...little(0x08A6), ...setFlag(magicGourd, true), 0x80, 0x30, 0x44]
+const eligible = when([0x05, ...little(0x46D), 0x94], [...grant, ...explain])
+const warning = [0x51, ...little(0x08AF), end]
+
 export default [
+  write(0xFCE400, ...globalScript(3),
+    0x09, 0x05, ...little(magicGourd), 0x94, ...little(eligible.length - explain.length),
+    ...eligible, ...warning),
+
   // Footknight checkmate. Queue weapon 6 only if missing, preserving NG+ equipment.
   write(0xF7FE0B, ...call(swordReward), end),
   reward(swordReward, crusaderSword, setWord(0x2441, 6), 0x1C7A),
