@@ -30,15 +30,17 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | --- | --- |
 | Edit level thresholds | [Boy, Dog and alchemy progression](../baserom/progression/experience.ts) |
 | Inspect or edit a map cell | [Grid lookup and editing example](mappings.md#grids) |
-| Change enemy rewards or stats | [Characters](../baserom/combat/characters.ts) and [stat curves](../baserom/progression/stats.ts) |
+| Change regional drops | [Loot table](../baserom/combat/loot.ts), [drop chance](../baserom/combat/remains.ts), [pickup scripts](../baserom/events/pickups.ts) and [worked example](mappings.md#enemy-loot) |
+| Change healing | [Healing amount and split](../baserom/combat/healing.ts) |
+| Change character stats | [Characters](../baserom/combat/characters.ts) and [stat curves](../baserom/progression/stats.ts) |
 | Edit text boxes | [Window call sites](../baserom/dialogue/sites.ts), [window presets and styles](../baserom/dialogue/windows.ts) |
-| Edit controller inputs | [Button translation](../baserom/controls/buttons.ts) |
+| Edit controller inputs | [Button translation](../baserom/controls/buttons.ts), [ring shortcuts](../baserom/controls/rings.ts) and [prompts](../baserom/menu/prompts.ts) |
 | Move map triggers | [Pyramid, Market and White Castle](../baserom/maps/) |
-| Change charge behavior | [Running](../baserom/controls/running.ts) and [control helpers](../baserom/controls/multiplayer.ts) |
+| Change charge behavior | [Bazooka](../baserom/controls/charge.ts), [running](../baserom/controls/running.ts) and [control helpers](../baserom/controls/multiplayer.ts) |
 | Change Dog form switching or rewards | [L-button handler](../baserom/dog/form.ts), [sniff dispatcher](../baserom/dog/sniff.ts), [growth](../baserom/dog/growth.ts) |
 | Trace Player 3 | [Hooks](../baserom/engine/hooks.ts), [reflection routines](../baserom/reflection/actors.ts), [symbols](../baserom/symbols.ts) |
 | Adjust Pyramid logic | [Doors and timeline resets](../baserom/pyramid/doors.ts), [stairs, SELECT and water jump](../baserom/pyramid/transitions.ts) |
-| Change a speaker or scene | [Blimp](../baserom/events/blimp.ts), [arena interruption](../baserom/events/arena.ts) |
+| Change a speaker or scene | [Professor](../baserom/events/professor.ts), [Blimp](../baserom/events/blimp.ts), [arena interruption](../baserom/events/arena.ts) |
 | Edit words or redirects | [Dialogue banks](../baserom/dialogue/), [message and pointer encoder](../src/text.ts), [menu descriptions](../baserom/menu/descriptions.ts) |
 | Trace reused cartridge data | [Seven relocations](../baserom/maps/relocations.ts) read directly from the clean input |
 | Investigate raw data | [Expansion](../baserom/expansion/), [events](../baserom/events/), [engine](../baserom/engine/) and the [address-ordered 2.6 notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm) |

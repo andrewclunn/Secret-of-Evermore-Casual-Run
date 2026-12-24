@@ -3,6 +3,19 @@ import { little, write } from "./patch.ts"
 // 65816 subset used by the recovered routines. Arithmetic and load immediates here are 16-bit.
 // Suffixes select direct page, long, indexed, indirect or immediate addressing.
 const modes = {
+  SEP: [0xE2, 1],
+  CPY_dp: [0xC4, 1],
+  CPX: [0xEC, 2],
+  CMP_indirectLongY: [0xD7, 1],
+  LDA_indirectLongY: [0xB7, 1],
+  NOP: [0xEA, 0],
+  CMP_stack: [0xC3, 1],
+  TSB: [0x0C, 2],
+  TRB: [0x1C, 2],
+  BIT: [0x2C, 2],
+  ORA_imm: [0x09, 2],
+  STZ: [0x9C, 2],
+  SBC_dp: [0xE5, 1],
   LDA_stack: [0xA3, 1],
   ORA_stack: [0x03, 1],
   STA_stack: [0x83, 1],
@@ -104,4 +117,35 @@ export function op(address: number, name: keyof typeof modes, operand?: number) 
     }
   }
   return write(address, opcode, ...little(operand, width))
+}
+
+// Local labels resolve after layout. A fixed end protects the next ROM slot.
+export type Instruction = string | [keyof typeof modes, (number | string)?]
+export function routine(start: number, end: number, code: Instruction[]) {
+  const labels = new Map<string, number>()
+  let pc = start
+  for (const line of code) {
+    if (typeof line === "string") {
+      if (labels.has(line)) throw Error("Duplicate label " + line)
+      labels.set(line, pc)
+    } else pc += 1 + modes[line[0]][1]
+  }
+  if (pc !== end || start >>> 16 !== (end - 1) >>> 16)
+    throw Error("Routine boundary changed at $" + start.toString(16))
+  const bytes: number[] = []
+  for (const line of code) {
+    if (typeof line === "string") continue
+    const [name, target] = line
+    const value = typeof target === "string" ? labels.get(target) : target
+    if (typeof target === "string" && value === undefined) throw Error("Unknown label " + target)
+    bytes.push(...op(start + bytes.length, name, value).data)
+  }
+  return write(start, ...bytes)
+}
+
+export function hook(site: number, target: number, size: number, jump: "JSL" | "JML" = "JSL") {
+  const bytes = op(site, jump, target).data
+  if (!Number.isInteger(size) || size < bytes.length || (site >>> 16) !== ((site + size - 1) >>> 16))
+    throw Error("Invalid hook span")
+  return write(site, ...bytes, ...Array(size - bytes.length).fill(0xEA))
 }

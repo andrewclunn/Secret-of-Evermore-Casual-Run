@@ -87,6 +87,48 @@ The [global pointer base](https://github.com/black-sliver/SoEScriptDumper/blob/d
 | [Bank DB](../baserom/events/bank-DB.ts) at `$DBBD5F` | Opens the borderless window, [displays and clears](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1826-L1852) text ID `$21FF` and retains the original padding. |
 | [Bank D4](../baserom/events/bank-D4.ts) at `$D4E72D` | [Direct call](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1521-L1539) to `$F69600`. Passing `"canonical"` to `call` retains the high bank bit in `00 16 32`. The default mirror encoding gives `00 16 12`. |
 
+## Enemy loot
+
+To change what the Raptors leave behind, edit the row for map `0x5C` in [loot.ts](../baserom/combat/loot.ts). Its four fields are the map ID, currency amount, ingredient name and trade good name. For example, replacing `"water"` with `"wax"` changes the ingredient for this map only. The [map list](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L29-L158) and [ingredient IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L656-L678) supply names for the numeric keys. The build rejects duplicate maps.
+
+**Whether remains appear.** At `$D08567`, [the threshold routine](../baserom/combat/remains.ts) preserves native values other than 8. For 8, it starts at 16 and adds 32 for each qualifying status, up to 112. The caller keeps the low seven bits of the random result and rejects rolls at or above the threshold. This produces thresholds of 16, 48, 80 or 112 out of 128. To check a status, inspect the four words at actor offsets `$46/$4C/$52/$58`. The code masks off bit 15, skips offsets at or above `$98` and checks for a word equal to 2 at `$91AE37 + offset`.
+
+**What the remains contain.** At `$D0857B`, the game calls `$F16000`. The low byte of `$7E0ADB` selects a row from `$F16100`. The 71 eight-byte rows end at the `$FFFF` sentinel at `$F16338`. Map zero is the Omnitopia alarm room. A miss restores the native actor fields from `$0EA2` and `$0EAC`.
+
+| Outcome | Weight | Item source | Quantity source |
+| --- | --- | --- | --- |
+| Currency | 7 at `$239B` | ID 1 at `$23A1` | Row +2 → `$23A7` |
+| Ingredient | 4 at `$239D` | Row +4 → `$23A3` | 2 at `$23A9` |
+| Trade good | 2 at `$239F` | Row +6 → `$23A5` | 1 at `$23AB` |
+
+The [prize fields](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L620-L628) hold relative weights. The 7/13 currency share applies after the first roll succeeds.
+
+### Trade goods and pickups
+
+The native inventory loop at `$CCBDA9` reads counters starting at `$7E2517`. At `$CCBDDB` it indexes the name pointers at `$CCBC00` with the same byte offset. Each pointer addresses a string in bank `$C4`. The first twelve names agree with the order of the [award and display scripts](../baserom/events/pickups.ts). Use [the goods table](../baserom/combat/loot.ts) to look up a counter or change a message.
+
+| Entry → target | Behavior in 2.6 |
+| --- | --- |
+| `$D2A5C6 → $F19000` | Compare prize `$2391` with IDs `$0131–$013C`. Increment only the low counter byte when below 99. Both paths for a matched item set flag `$0490`. |
+| `$D2B154 → $F19200` | Use the specific [amulet, rice and spice messages](../baserom/dialogue/bank-FB.ts) or [generic trade notice](../baserom/dialogue/bank-F1.ts) `$001B`. |
+| `$D2A461 → $F98000` | Set the extra amount to one only for an ingredient with no existing bonus. Clear it after processing the source object. |
+| `$D2A538 → $F98053` | Raise a single ingredient to two. Pass amount minus one as the bonus, then restore bonus zero and amount one. |
+
+See the [pickup variables](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L604-L607), [expression operands](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L731-L769), [comparisons and stack operators](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L801-L841) and [unwindowed text](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1835-L1846). The separate [Diamond Eyes payment](../baserom/events/diamond-eyes.ts) uses a [24-bit currency amount](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2036-L2047). If changing it, also edit display `$121B` in [bank FA](../baserom/dialogue/bank-FA.ts).
+
+## Controls and combat routines
+
+The [CPU encoder](../src/cpu.ts) resolves local branch names within each routine. The second address is the exclusive end. Moving a label updates relative branches. Changing the total length requires checking the next allocation. The [tests](../test/features.test.ts) cover the two controller paths and both Metroplex probes.
+
+| Hook | Implementation and trace |
+| --- | --- |
+| `$CFCDDD / $CFCF10` | [Ring shortcuts](../baserom/controls/rings.ts) consume Start, X and Y in that order. The input words are `$0104` and `$00FE`. Both call `$F50200`. Dog equipment temporarily changes owner `$05A7` and sets the restore flag at `$32F2`. |
+| `$CFCC77 / $F00B00` | [Charge logic](../baserom/controls/charge.ts) checks [Bazooka ID](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L749-L756) `$1A` at `$0ABA`. The cap is `$0400`. Other weapons return to the original paths. |
+| `$CFB078 / $CFB08A` | [Metroplex](../baserom/maps/metroplex.ts) checks [map $48](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L146-L154). The routine probes the current position, then one tile ahead on a miss. Each scan adds the map origin and checks the same [trigger layout](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871). Watch `$2429` for the active marker `$FFFE` and idle value `$FFFF`. |
+| `$D19D0C → $F51100` | [Healing](../baserom/combat/healing.ts) adds eight times the byte from `$C45BA5 + index` to the result from `$80AD62`. The [Moxa Stick flag](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L905-L912) adds half, rounded down. The routine caps the result at 999. For script word `$9446`, the Boy gets the odd point when splitting the total. |
+| `$CCCD0C / $CCCD4A` | [Alternate dialogue](../baserom/dialogue/alternate-bank.ts) selects bank F3 for F2 requests when [bit $10 at $22E9](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L1058-L1059) is set. Keep corresponding text at matching offsets in [F2](../baserom/dialogue/bank-F2.ts) and [F3](../baserom/dialogue/bank-F3.ts). |
+| `$F5B000–$F5B228` | [Professor scenes](../baserom/events/professor.ts) couple [facing changes](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1985-L2000) with the display IDs in [bank FF](../baserom/dialogue/bank-FF.ts). |
+
 ## Experience
 
 The two [level curves](../baserom/progression/experience.ts) are mapped from the 2.6 ROM itself. At CPU `$CF80E3` and `$CF816B`, look for `AF D3 8B 8C` and `AF FF 8C 8C`. They read the first nonzero thresholds into the Boy and Dog progression paths. Indexed reads at `$CF833D` and `$CF8522` use `$CC8BD0` and `$CC8CFC`. Each table holds 99 little-endian 24-bit totals, including zero for level 1. The [runtime notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L55-L63) identify the Dog's next threshold at `$4FCB`.
@@ -106,6 +148,7 @@ The two [level curves](../baserom/progression/experience.ts) are mapped from the
 | [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | 2,391 nonzero entries on a three-byte stride. The range aligns with display IDs, including `$04EF` for Podunk. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
 | [Pyramid, Market and White Castle records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
 | [Timeline routines](../baserom/events/timeline.ts) | The order and widths of the writes are known. | Identify callers of the two initialization bodies and confirm the remaining [flag labels](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L824-L1065). |
+| [Menu prompts](../baserom/menu/prompts.ts) | Ten readers load the offset into `$26` and bank into `$28`. The four lists use five-byte records. | Trace the draw call following `$CD88BD` to identify glyph numbers and button tiles. See [the original records](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L27972-L28034). |
 | [Event banks D2–DB](../baserom/events/) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
 
 For each new mapping, record the CPU address, byte range, reader and evidence for the interpretation. Rebuild and run `npm run verify` after each conversion. Byte parity checks encoding. Emulator traces establish behavior.

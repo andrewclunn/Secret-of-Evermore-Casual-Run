@@ -1,9 +1,15 @@
 import type { Module } from "../src/rom.ts"
 import { relocations } from "./maps/relocations.ts"
 import combatCharacters from "./combat/characters.ts"
+import combatHealing from "./combat/healing.ts"
+import combatLoot from "./combat/loot.ts"
+import combatRemains from "./combat/remains.ts"
 import controlsButtons from "./controls/buttons.ts"
+import controlsCharge from "./controls/charge.ts"
 import controlsMultiplayer from "./controls/multiplayer.ts"
+import controlsRings from "./controls/rings.ts"
 import controlsRunning from "./controls/running.ts"
+import dialogueAlternateBank from "./dialogue/alternate-bank.ts"
 import dialogueBankF1 from "./dialogue/bank-F1.ts"
 import dialogueBankF2 from "./dialogue/bank-F2.ts"
 import dialogueBankF3 from "./dialogue/bank-F3.ts"
@@ -41,11 +47,12 @@ import eventsBankD9 from "./events/bank-D9.ts"
 import eventsBankDA from "./events/bank-DA.ts"
 import eventsBankDB from "./events/bank-DB.ts"
 import eventsBlimp from "./events/blimp.ts"
+import eventsDiamondEyes from "./events/diamond-eyes.ts"
+import eventsPickups from "./events/pickups.ts"
+import eventsProfessor from "./events/professor.ts"
 import eventsRewards from "./events/rewards.ts"
 import eventsTimeline from "./events/timeline.ts"
-import expansionBankF1 from "./expansion/bank-F1.ts"
 import expansionBankF4 from "./expansion/bank-F4.ts"
-import expansionBankF5 from "./expansion/bank-F5.ts"
 import expansionBankF6 from "./expansion/bank-F6.ts"
 import expansionBankF7 from "./expansion/bank-F7.ts"
 import expansionBankF9 from "./expansion/bank-F9.ts"
@@ -55,9 +62,11 @@ import expansionBankFE from "./expansion/bank-FE.ts"
 import expansionStrideF7 from "./expansion/stride-F7.ts"
 import graphicsPortraitsAndPalettes from "./graphics/portraits-and-palettes.ts"
 import mapsMarket from "./maps/market.ts"
+import mapsMetroplex from "./maps/metroplex.ts"
 import mapsPyramid from "./maps/pyramid.ts"
 import mapsWhiteCastle from "./maps/white-castle.ts"
 import menuDescriptions from "./menu/descriptions.ts"
+import menuPrompts from "./menu/prompts.ts"
 import progressionExperience from "./progression/experience.ts"
 import progressionStats from "./progression/stats.ts"
 import pyramidDoors from "./pyramid/doors.ts"
@@ -69,9 +78,15 @@ export default function modules(base: Buffer): Module[] {
   return [
     { name: "maps/relocations", patches: relocations(base) },
     { name: "combat/characters", patches: combatCharacters },
+    { name: "combat/healing", patches: combatHealing },
+    { name: "combat/loot", patches: combatLoot },
+    { name: "combat/remains", patches: combatRemains },
     { name: "controls/buttons", patches: controlsButtons },
+    { name: "controls/charge", patches: controlsCharge },
     { name: "controls/multiplayer", patches: controlsMultiplayer },
+    { name: "controls/rings", patches: controlsRings },
     { name: "controls/running", patches: controlsRunning },
+    { name: "dialogue/alternate-bank", patches: dialogueAlternateBank },
     { name: "dialogue/bank-F1", patches: dialogueBankF1 },
     { name: "dialogue/bank-F2", patches: dialogueBankF2 },
     { name: "dialogue/bank-F3", patches: dialogueBankF3 },
@@ -109,11 +124,12 @@ export default function modules(base: Buffer): Module[] {
     { name: "events/bank-DA", patches: eventsBankDA },
     { name: "events/bank-DB", patches: eventsBankDB },
     { name: "events/blimp", patches: eventsBlimp },
+    { name: "events/diamond-eyes", patches: eventsDiamondEyes },
+    { name: "events/pickups", patches: eventsPickups },
+    { name: "events/professor", patches: eventsProfessor },
     { name: "events/rewards", patches: eventsRewards },
     { name: "events/timeline", patches: eventsTimeline },
-    { name: "expansion/bank-F1", patches: expansionBankF1 },
     { name: "expansion/bank-F4", patches: expansionBankF4 },
-    { name: "expansion/bank-F5", patches: expansionBankF5 },
     { name: "expansion/bank-F6", patches: expansionBankF6 },
     { name: "expansion/bank-F7", patches: expansionBankF7 },
     { name: "expansion/bank-F9", patches: expansionBankF9 },
@@ -123,9 +139,11 @@ export default function modules(base: Buffer): Module[] {
     { name: "expansion/stride-F7", patches: expansionStrideF7 },
     { name: "graphics/portraits-and-palettes", patches: graphicsPortraitsAndPalettes },
     { name: "maps/market", patches: mapsMarket },
+    { name: "maps/metroplex", patches: mapsMetroplex },
     { name: "maps/pyramid", patches: mapsPyramid },
     { name: "maps/white-castle", patches: mapsWhiteCastle },
     { name: "menu/descriptions", patches: menuDescriptions },
+    { name: "menu/prompts", patches: menuPrompts },
     { name: "progression/experience", patches: progressionExperience },
     { name: "progression/stats", patches: progressionStats },
     { name: "pyramid/doors", patches: pyramidDoors },

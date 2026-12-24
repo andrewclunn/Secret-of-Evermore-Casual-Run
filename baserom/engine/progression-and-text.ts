@@ -18,11 +18,8 @@ export default [
     AA BF 02 00 C4 89 00 40 F0 0E 86 12 BE 22 00 BF 5B 81 90 99 22 00 A6 12
     4C 1B 81 6B EA EA EA
   `)),
-  write(0xD08567, ...hex("22 00 10 F5")),
-  write(0xD0857B, ...hex("22 00 60 F1 EA EA EA EA EA EA EA EA")),
   write(0xD088E4, ...hex("EA EA EA EA")),
   write(0xD08912, ...hex("EA EA EA EA")),
-  write(0xD19D0C, ...hex("22 00 11 F5 60")),
   write(0xD19DCB, 0xEA),
   write(0xD1AF6D, ...hex("10 0E")),
   write(0xD1AFD3, ...hex("08 07")),

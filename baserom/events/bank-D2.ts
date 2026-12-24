@@ -13,12 +13,8 @@ export default [
   ...inlineWindow(0xD29E2C, 0x47, 4, 10, 24, 6),
   ...inlineWindow(0xD29E36, 0x44, 2, 2, 20, 8),
   ...repeat(0xD29E40, 5, 7, 8), // height
-  write(0xD2A461, ...call(0xF98000), end),
-  write(0xD2A538, ...call(0xF98053), end),
-  write(0xD2A5C6, ...call(0xF19000), end),
   ...repeat(0xD2A5F6, 7, 46, call(0xF79E39)[1]), // only the low byte changes
   write(0xD2AA3A, ...call(0xF7F300), ...skip(0x0145)),
-  write(0xD2B154, ...call(0xF19200), end),
   write(0xD2C3C8, ...hex("6C 07")),
   write(0xD2C3CD, ...hex("08 07")),
   write(0xD2C3D2, ...hex("6C 07")),
