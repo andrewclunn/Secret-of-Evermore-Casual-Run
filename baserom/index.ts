@@ -1,14 +1,18 @@
 import type { Module } from "../src/rom.ts"
 import { relocations } from "./maps/relocations.ts"
+import combatBonuses from "./combat/bonuses.ts"
 import combatCharacters from "./combat/characters.ts"
+import combatEquipment from "./combat/equipment.ts"
 import combatHealing from "./combat/healing.ts"
 import combatLoot from "./combat/loot.ts"
 import combatRemains from "./combat/remains.ts"
+import combatWeaponActions from "./combat/weapon-actions.ts"
 import controlsButtons from "./controls/buttons.ts"
 import controlsCharge from "./controls/charge.ts"
 import controlsMultiplayer from "./controls/multiplayer.ts"
 import controlsRings from "./controls/rings.ts"
 import controlsRunning from "./controls/running.ts"
+import controlsStamina from "./controls/stamina.ts"
 import dialogueAlternateBank from "./dialogue/alternate-bank.ts"
 import dialogueBankF1 from "./dialogue/bank-F1.ts"
 import dialogueBankF2 from "./dialogue/bank-F2.ts"
@@ -34,8 +38,8 @@ import dogGrowth from "./dog/growth.ts"
 import dogSniff from "./dog/sniff.ts"
 import engineHooks from "./engine/hooks.ts"
 import engineMenuAndCombat from "./engine/menu-and-combat.ts"
+import engineNativeCalls from "./engine/native-calls.ts"
 import engineOther from "./engine/other.ts"
-import engineProgressionAndText from "./engine/progression-and-text.ts"
 import engineSystem from "./engine/system.ts"
 import eventsArena from "./events/arena.ts"
 import eventsBankD2 from "./events/bank-D2.ts"
@@ -72,23 +76,29 @@ import menuPrompts from "./menu/prompts.ts"
 import progressionAlchemy from "./progression/alchemy.ts"
 import progressionExperience from "./progression/experience.ts"
 import progressionStats from "./progression/stats.ts"
+import progressionWeaponExperience from "./progression/weapon-experience.ts"
 import pyramidDoors from "./pyramid/doors.ts"
 import pyramidPanels from "./pyramid/panels.ts"
 import pyramidTransitions from "./pyramid/transitions.ts"
 import reflectionActors from "./reflection/actors.ts"
+import reflectionRecordReads from "./reflection/record-reads.ts"
 
 export default function modules(base: Buffer): Module[] {
   return [
     { name: "maps/relocations", patches: relocations(base) },
+    { name: "combat/bonuses", patches: combatBonuses },
     { name: "combat/characters", patches: combatCharacters },
+    { name: "combat/equipment", patches: combatEquipment },
     { name: "combat/healing", patches: combatHealing },
     { name: "combat/loot", patches: combatLoot },
     { name: "combat/remains", patches: combatRemains },
+    { name: "combat/weapon-actions", patches: combatWeaponActions },
     { name: "controls/buttons", patches: controlsButtons },
     { name: "controls/charge", patches: controlsCharge },
     { name: "controls/multiplayer", patches: controlsMultiplayer },
     { name: "controls/rings", patches: controlsRings },
     { name: "controls/running", patches: controlsRunning },
+    { name: "controls/stamina", patches: controlsStamina },
     { name: "dialogue/alternate-bank", patches: dialogueAlternateBank },
     { name: "dialogue/bank-F1", patches: dialogueBankF1 },
     { name: "dialogue/bank-F2", patches: dialogueBankF2 },
@@ -114,8 +124,8 @@ export default function modules(base: Buffer): Module[] {
     { name: "dog/sniff", patches: dogSniff },
     { name: "engine/hooks", patches: engineHooks },
     { name: "engine/menu-and-combat", patches: engineMenuAndCombat },
+    { name: "engine/native-calls", patches: engineNativeCalls },
     { name: "engine/other", patches: engineOther },
-    { name: "engine/progression-and-text", patches: engineProgressionAndText },
     { name: "engine/system", patches: engineSystem },
     { name: "events/arena", patches: eventsArena },
     { name: "events/bank-D2", patches: eventsBankD2 },
@@ -152,9 +162,11 @@ export default function modules(base: Buffer): Module[] {
     { name: "progression/alchemy", patches: progressionAlchemy },
     { name: "progression/experience", patches: progressionExperience },
     { name: "progression/stats", patches: progressionStats },
+    { name: "progression/weapon-experience", patches: progressionWeaponExperience },
     { name: "pyramid/doors", patches: pyramidDoors },
     { name: "pyramid/panels", patches: pyramidPanels },
     { name: "pyramid/transitions", patches: pyramidTransitions },
     { name: "reflection/actors", patches: reflectionActors },
+    { name: "reflection/record-reads", patches: reflectionRecordReads },
   ]
 }

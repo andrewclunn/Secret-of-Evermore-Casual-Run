@@ -180,6 +180,36 @@ The [tile source](../baserom/graphics/tiles.ts) stores 16 rows of 16 hexadecimal
 | `$16CF` | `$EE446D` | `$FE4100` |
 | `$16BD` | `$EE4437` | `$FE4200` |
 
+## Equipment and combat
+
+Start with [equipment.ts](../baserom/combat/equipment.ts) to change a value. All addresses below are US HiROM CPU addresses. The [ROM-backed tests](../test/engine.test.ts) follow the original pointers and compare the names with the editable rows.
+
+| Value | How to locate it |
+| --- | --- |
+| Weapon power | Add the even [weapon ID](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L743-L757) to `$C43874`. The word there gives a bank `$C4` offset. Bone Crusher (`$02`) starts at `$C438E6`. The next eleven records follow at 36-byte intervals. Power is at +0 and the name pointer at +2. |
+| Cryo-Blast | The Bazooka path at `$CF8465` uses `$C4388E` plus the ammunition index. Index 4 points to `$C43ADE`. |
+| Helmets and arm guards | The edited rows start at `$C43B8E` and `$C43C06`. Both words at +0 and +2 change together. The name pointer at +4 and the rest of each ten-byte record stay intact. Compare the [inventory IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L693-L716). Trace each word separately before giving the two stats distinct meanings. |
+| Charms | [Bonuses](../baserom/combat/bonuses.ts) use [inventory flags](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L896-L912). Armor Polish adds one eighth, Moxa Stick adds half and Silver Sheath adds one quarter of weapon power when the word at `$C459DC + X` is zero. The shifts discard fractions. |
+
+[Weapon experience](../baserom/progression/weapon-experience.ts) saves the equipped ID, temporarily equips each member of the selected family when a group award applies, then restores the ID. The [original routine](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L524-L612) shares its exit across several branches. Keep the zero flag from the Bazooka comparison through the second equality check.
+
+### Charge and action selection
+
+[Running](../baserom/controls/running.ts) calls the [charge routines](../baserom/controls/stamina.ts) at `$F00B00` and `$F00B40`. The jump at `$D082B2` bypasses the following 34 bytes. Editing those bytes alone will not change that path. Compare the [2.6 assembly](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14402-L14512).
+
+| Actor | Gauge | Maximum | Rate | Input | Final button test |
+| --- | --- | --- | --- | --- | --- |
+| Boy | `$4EB7` | `$0A52` | `$0A54` | `$0EC6` | `$0104` |
+| Dog | `$4F65` | `$0A9C` | `$0A9E` | `$00FC` | `$00FE` |
+
+At `$D082E0`, [weapon actions](../baserom/combat/weapon-actions.ts) select record offsets `$38`, `$3A`, `$3C` or `$3E` at thresholds `$400`, `$800` and `$C00`. Damage scaling at `$C574F0` also tests `$200`. Preserve the carry input to subtraction when porting.
+
+### Player 3 record reads
+
+The [reader table](../baserom/reflection/record-reads.ts) pairs each caller with an 18-byte routine, an operation and a field. For X equal to `$7E00` it reads the copy at `$307E00 + field`. Otherwise it uses `$8E0000 + X + field`. Both paths restore processor flags before the operation so arithmetic receives the original carry. See the [2.6 wrappers](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L57475-L57510) and [character fields](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/characterdata.h#L123-L148).
+
+For a port, compare 56 callers to the indexed instructions in the clean ROM. Locate the other three through action selection. The calls at `$D082FE`, `$D08304` and `$D0830A` occupy new positions in 2.6.
+
 ## Unresolved
 
 | Range or module | Known boundary | Next evidence to collect |
@@ -191,6 +221,7 @@ The [tile source](../baserom/graphics/tiles.ts) stores 16 rows of 16 hexadecimal
 | [Pyramid, Market and White Castle records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
 | [Timeline routines](../baserom/events/timeline.ts) | The order and widths of the writes are known. | Identify callers of the two initialization bodies and confirm the remaining [flag labels](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L824-L1065). |
 | [Menu prompts](../baserom/menu/prompts.ts) | Ten readers load the offset into `$26` and bank into `$28`. The four lists use five-byte records. | Trace the draw call following `$CD88BD` to identify glyph numbers and button tiles. See [the original records](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L27972-L28034). |
+| [Disabled calls](../baserom/engine/native-calls.ts) | Eleven original JSL instructions target `$8CB05F`, `$8C81FD` or `$8C82DC`. | Use the [US instruction checks](../test/engine.test.ts) to locate callers and trace the original destinations before assigning gameplay effects. |
 | [Event banks D2–DB](../baserom/events/) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
 
 For each new mapping, record the CPU address, byte range, reader and evidence for the interpretation. Rebuild and run `npm run verify` after each conversion. Byte parity checks encoding. Emulator traces establish behavior.

@@ -35,6 +35,8 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Edit level thresholds | [Boy, Dog and alchemy progression](../baserom/progression/experience.ts) |
 | Inspect or edit a map cell | [Grid lookup and editing example](mappings.md#grids) |
 | Change regional drops | [Loot table](../baserom/combat/loot.ts), [drop chance](../baserom/combat/remains.ts), [pickup scripts](../baserom/events/pickups.ts) and [worked example](mappings.md#enemy-loot) |
+| Change equipment and charms | [Power and armor](../baserom/combat/equipment.ts), [bonuses and timers](../baserom/combat/bonuses.ts), [record mappings](mappings.md#equipment-and-combat) |
+| Trace weapon progression | [Experience](../baserom/progression/weapon-experience.ts), [charge](../baserom/controls/stamina.ts), [damage and ammo](../baserom/combat/weapon-actions.ts) |
 | Change healing | [Healing amount and split](../baserom/combat/healing.ts) |
 | Change character stats | [Characters](../baserom/combat/characters.ts) and [stat curves](../baserom/progression/stats.ts) |
 | Edit text boxes | [Window call sites](../baserom/dialogue/sites.ts), [window presets and styles](../baserom/dialogue/windows.ts) |
@@ -42,7 +44,7 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Move map triggers | [Pyramid, Market and White Castle](../baserom/maps/) |
 | Change charge behavior | [Bazooka](../baserom/controls/charge.ts), [running](../baserom/controls/running.ts) and [control helpers](../baserom/controls/multiplayer.ts) |
 | Change Dog form switching or rewards | [L-button handler](../baserom/dog/form.ts), [sniff dispatcher](../baserom/dog/sniff.ts), [growth](../baserom/dog/growth.ts) |
-| Trace Player 3 | [Hooks](../baserom/engine/hooks.ts), [reflection routines](../baserom/reflection/actors.ts), [symbols](../baserom/symbols.ts) |
+| Trace Player 3 | [Record reads](../baserom/reflection/record-reads.ts), [Hooks](../baserom/engine/hooks.ts), [reflection routines](../baserom/reflection/actors.ts), [symbols](../baserom/symbols.ts) |
 | Adjust Pyramid logic | [Doors and timeline resets](../baserom/pyramid/doors.ts), [stairs, SELECT and water jump](../baserom/pyramid/transitions.ts) |
 | Change a speaker or scene | [Professor](../baserom/events/professor.ts), [Blimp](../baserom/events/blimp.ts), [arena interruption](../baserom/events/arena.ts) |
 | Edit words or redirects | [Dialogue banks](../baserom/dialogue/), [message and pointer encoder](../src/text.ts), [menu descriptions](../baserom/menu/descriptions.ts) |
