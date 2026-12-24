@@ -14,7 +14,4 @@ export default [
   write(0xE059BB, 0x54),
   write(0xE059BD, ...hex("D4 00 C0 FF 80 03 1C 10 2C 00 30 00 3C 0C 3F 02 1D")),
   write(0xE059CF, ...hex("03 FF 80 00 F0 00 3C 00 0C 00 3C 28 F4 C0 30 00 C0")),
-  write(0xEE4437, ...hex("00 42 FE")),
-  write(0xEE446D, ...hex("00 41 FE")),
-  write(0xEE44DC, ...hex("00 40 FE")),
 ]

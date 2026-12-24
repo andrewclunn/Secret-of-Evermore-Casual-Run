@@ -3,7 +3,7 @@ import { line } from "../../src/patch.ts"
 
 // Display ID, CPU address, capacity before NUL, text. See docs/mappings.md#dialogue.
 export default [
-  line(0xF70001, 87, "Press and hold the B button to walk and focus your energy faster for your next attack.\x86"), // separate fragment
+  line(0xF70000, 88, "\x96Press and hold the B button to walk and focus your energy faster for your next attack.\x86"), // separate fragment
   ...message(0x0AC8, 0xF70100, 38, "\x96 but I've mainly been looking for \x82.\x86"),
   ...message(0x0ACB, 0xF70127, 52, "I wonder where he could be_\x80y\x80 or what he could be_\x86"),
   ...message(0x0ACE, 0xF7015C, 57, "\x96Wow!\x80=\x80 It sure took a long time for that rock to fall!\x86"),

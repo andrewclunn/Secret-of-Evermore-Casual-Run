@@ -26,6 +26,7 @@ export default [
     ...eligible, ...warning),
 
   // Footknight checkmate. Queue weapon 6 only if missing, preserving NG+ equipment.
+  write(0xF7FE00, 0x33, 0x60, ...globalScript(1), ...globalScript(4), 0x51, ...little(0x2211), 0x55, 0xC1),
   write(0xF7FE0B, ...call(swordReward), end),
   reward(swordReward, crusaderSword, setWord(0x2441, 6), 0x1C7A),
 

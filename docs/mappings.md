@@ -64,6 +64,27 @@ The [pointer conversion](https://github.com/black-sliver/SoEScriptDumper/blob/d5
 
 [Panel scripts](../baserom/pyramid/panels.ts) use the entity attached to the script and state at `$235F`. For example, `npm run map -- pyramid 85 36` finds action `$0E37`. Its pointer at `$D290CB` leads to `$F7F1C0`. Use the [condition decoder](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L731-L766) to distinguish these tests from the staircase selection check. [Timeline initialization](../baserom/events/timeline.ts) preserves a real difference between two near-identical routines. `$FC801E` clears flag `$046B` and writes a word at `$2355`. `$FD8000` sets the flag and writes a byte.
 
+### New Game Plus
+
+Start with [new-game-plus.ts](../baserom/events/new-game-plus.ts). The entry at `$FA8000` is called from `$D4D12A`. It uses [the time travel question](../baserom/dialogue/bank-F9.ts) and [the experiment question](../baserom/dialogue/bank-F2.ts). When tracing the menu, inspect the temporary answer word at `$2834 + $69`. The VM uses [a different base for temporary stores](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1406-L1415). The [branch helper](../src/event.ts) measures signed jumps from the end of the instruction.
+
+| Reset entry | Pyramid call | Flag `$048C` | Branch to cleanup |
+| --- | --- | --- | --- |
+| `$FA8046` | `$FA81A2` | Set | `$FA81DC → $FA81FC` |
+| `$FA8500` | `$FA865C` | Clear | `$FA8696 → $FA81FC` |
+
+Both scripts clear 78 words. They clear `$225D` and `$225F` first, then every second address from `$2264` through `$22FC` except `$22DA`. This gap preserves the two bytes containing [weapon ownership and two Horace flags](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L987-L1003) during that loop. Both paths clear flags `$0530–$0537`, then call [the door reset](../baserom/pyramid/doors.ts) at `$FA8240`. It calls `$FC8000` and clears the four Pyramid latches.
+
+To trace a later effect of `$048C`, compare [the two scene variants](../baserom/events/scene-variants.ts) at `$F7E100`. The short path skips the spear-loss text. Both paths clear `$04E0` at `$F7E12F`.
+
+### Shops and save points
+
+| Edit | Evidence and addresses |
+| --- | --- |
+| [Bead shop](../baserom/events/bead-shop.ts) | `$D6846B → $FB801F`. The same price drives the [funds check](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2168-L2182) and [deduction](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2036-L2046). The quantity drives both the capacity test and the award at `$2519`. Five beads at 75 Jewels fit when the existing count is 94 or lower. Update [display $0DF5](../baserom/dialogue/bank-F4.ts) if changing the offer. The nearby FB text is a separate copy. |
+| [Save prompts](../baserom/events/save-points.ts) | The shared prompt stores a [dialogue response](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L850-L860) at `$2258 + $02FB`. Response zero calls global script `$4F`. Change a speaker's display ID at its call site. Preserve the surrounding closing instructions, which differ by scene. |
+| Rest at `$F69200` | The rest response uses offset `$02F9`. Declining goes to `$F692A9` for the save offer. Accepting runs the movement sequence and two [heals](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2204-L2220) of 999. Temporary bit 1 gates several Dog animations. The [frame delays](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2469-L2478) use one or two operand bytes. |
+
 ## Dialogue
 
 [Text pointer decoding](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/text.h#L20-L36) and [the dictionary reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L550-L626) explain why text and event addresses require separate helpers. A display ID is an offset from `$D1D000`. Bit 23 signals compression. The remaining bits select a lower half-bank. The native viewer has a bank limit, so use the formula when inspecting expansion addresses.
@@ -141,10 +162,31 @@ The two [level curves](../baserom/progression/experience.ts) are mapped from the
 
 [Stat curves](../baserom/progression/stats.ts) use 16-bit values. `$CF8398` and `$CF857D` double the level to index the Boy and Dog tables. Some native branches add ten bytes to the base for a five-level boost. Keep the 111 entries in each edited native curve. Four 100-entry expansion tables replace lookups for [Thug’s Cloak and Wizard’s Coin](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L905-L916). The operands at `$CF8407/$CF85EC` select magic defense and `$CF8443/$CF8628` select evade. Refer to the [Dog recalculation notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L4490-L4496) for destination RAM.
 
+### Alchemy families
+
+[Alchemy sharing](../baserom/progression/alchemy.ts) stores one tag word per formula at `$C57530 + offset`. The [formula list](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L762-L781) uses even offsets from `$00` through `$44` and skips `$28`. Keep that slot in the table so Levitate stays at `$2A`. To move a formula to a different family, edit the number beside its name without reordering the rows. Atlas and Barrier both use family 1, which selects tag `$A100` and mask `$01`.
+
+1. `$D1CDC6` calls `$F60000`. A zero input goes to `$C57610`. The nonzero path checks level 9, stores the incoming progress and toggles the family bit at `$253D`.
+2. When the bit returns to zero the scan compares all 35 tags. It calls `$C57680` for each match, including the original slot.
+3. The award routine reads level at `$2F98 + offset`, progress at `$2F52 + offset` and the tick from `$C45B9C + level`. It skips level 9 and advances the level at 100 points.
+
+## Tiles
+
+The [tile source](../baserom/graphics/tiles.ts) stores 16 rows of 16 hexadecimal palette indices per tile. Change one digit to recolor one pixel. The [encoder](../src/tiles.ts) emits an absolute three-byte pointer at `$EE0000 + 3 × ID`, a `$3F` header for 64 uncompressed words and four 8×8 quadrants. Palette colors come from the renderer. See SoETilesViewer's [header decoder](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/tile.h#L19-L48), [bitplane layout and pointer calculation](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/tile.h#L181-L207).
+
+| Tile ID | Pointer | Data |
+| --- | --- | --- |
+| `$16F4` | `$EE44DC` | `$FE4000` |
+| `$16CF` | `$EE446D` | `$FE4100` |
+| `$16BD` | `$EE4437` | `$FE4200` |
+
 ## Unresolved
 
 | Range or module | Known boundary | Next evidence to collect |
 | --- | --- | --- |
+| [Window checks](../baserom/dialogue/window-checks.ts) | `$CCD991` calls `$F76900`. A separate comparison sequence at `$F76938` matches [the D2 window dimensions](../baserom/events/bank-D2.ts). | Trace entry into the comparison sequence. Its fourth case ends after the last compare in the [2.6 source](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L36713-L36726). Keep that boundary intact. |
+| [Window fragments](../baserom/dialogue/window-fragments.ts) | The active resolver returns at `$F7EA51`. The [neighboring bytes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41635-L41687) include palette writes and 43 words from `$F7EAAA` to `$F7EAFF`. | Find an actual read of those words before using them as display IDs. |
+| [Raster routines](../baserom/graphics/raster.ts) | `$F7EC00` reads eight bytes per row for 224 rows and writes to `$7FD000` and `$7FD380`. Compare the [DSP-1 command layout](https://snes.nesdev.org/wiki/DSP-1) with [the stored sequence](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41790-L41999). | Trace entry into `$F7EF00` or `$F7EC00` before assuming hardware use. The confirmed call at `$C0C9CE` targets a separate routine at `$F7EF40`. |
 | [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | 2,391 nonzero entries on a three-byte stride. The range aligns with display IDs, including `$04EF` for Podunk. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
 | [Pyramid, Market and White Castle records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
 | [Timeline routines](../baserom/events/timeline.ts) | The order and widths of the writes are known. | Identify callers of the two initialization bodies and confirm the remaining [flag labels](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L824-L1065). |

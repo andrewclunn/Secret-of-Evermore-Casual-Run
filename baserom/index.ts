@@ -25,6 +25,8 @@ import dialogueBankFD from "./dialogue/bank-FD.ts"
 import dialogueBankFE from "./dialogue/bank-FE.ts"
 import dialogueBankFF from "./dialogue/bank-FF.ts"
 import dialogueSites from "./dialogue/sites.ts"
+import dialogueWindowChecks from "./dialogue/window-checks.ts"
+import dialogueWindowFragments from "./dialogue/window-fragments.ts"
 import dialogueWindowHandler from "./dialogue/window-handler.ts"
 import dialogueWindows from "./dialogue/windows.ts"
 import dogForm from "./dog/form.ts"
@@ -46,27 +48,28 @@ import eventsBankD8 from "./events/bank-D8.ts"
 import eventsBankD9 from "./events/bank-D9.ts"
 import eventsBankDA from "./events/bank-DA.ts"
 import eventsBankDB from "./events/bank-DB.ts"
+import eventsBeadShop from "./events/bead-shop.ts"
 import eventsBlimp from "./events/blimp.ts"
+import eventsBookcase from "./events/bookcase.ts"
 import eventsDiamondEyes from "./events/diamond-eyes.ts"
+import eventsNewGamePlus from "./events/new-game-plus.ts"
 import eventsPickups from "./events/pickups.ts"
 import eventsProfessor from "./events/professor.ts"
 import eventsRewards from "./events/rewards.ts"
+import eventsSavePoints from "./events/save-points.ts"
+import eventsSceneVariants from "./events/scene-variants.ts"
 import eventsTimeline from "./events/timeline.ts"
-import expansionBankF4 from "./expansion/bank-F4.ts"
-import expansionBankF6 from "./expansion/bank-F6.ts"
-import expansionBankF7 from "./expansion/bank-F7.ts"
-import expansionBankF9 from "./expansion/bank-F9.ts"
-import expansionBankFA from "./expansion/bank-FA.ts"
-import expansionBankFB from "./expansion/bank-FB.ts"
-import expansionBankFE from "./expansion/bank-FE.ts"
 import expansionStrideF7 from "./expansion/stride-F7.ts"
 import graphicsPortraitsAndPalettes from "./graphics/portraits-and-palettes.ts"
+import graphicsRaster from "./graphics/raster.ts"
+import graphicsTiles from "./graphics/tiles.ts"
 import mapsMarket from "./maps/market.ts"
 import mapsMetroplex from "./maps/metroplex.ts"
 import mapsPyramid from "./maps/pyramid.ts"
 import mapsWhiteCastle from "./maps/white-castle.ts"
 import menuDescriptions from "./menu/descriptions.ts"
 import menuPrompts from "./menu/prompts.ts"
+import progressionAlchemy from "./progression/alchemy.ts"
 import progressionExperience from "./progression/experience.ts"
 import progressionStats from "./progression/stats.ts"
 import pyramidDoors from "./pyramid/doors.ts"
@@ -102,6 +105,8 @@ export default function modules(base: Buffer): Module[] {
     { name: "dialogue/bank-FE", patches: dialogueBankFE },
     { name: "dialogue/bank-FF", patches: dialogueBankFF },
     { name: "dialogue/sites", patches: dialogueSites },
+    { name: "dialogue/window-checks", patches: dialogueWindowChecks },
+    { name: "dialogue/window-fragments", patches: dialogueWindowFragments },
     { name: "dialogue/window-handler", patches: dialogueWindowHandler },
     { name: "dialogue/windows", patches: dialogueWindows },
     { name: "dog/form", patches: dogForm },
@@ -123,27 +128,28 @@ export default function modules(base: Buffer): Module[] {
     { name: "events/bank-D9", patches: eventsBankD9 },
     { name: "events/bank-DA", patches: eventsBankDA },
     { name: "events/bank-DB", patches: eventsBankDB },
+    { name: "events/bead-shop", patches: eventsBeadShop },
     { name: "events/blimp", patches: eventsBlimp },
+    { name: "events/bookcase", patches: eventsBookcase },
     { name: "events/diamond-eyes", patches: eventsDiamondEyes },
+    { name: "events/new-game-plus", patches: eventsNewGamePlus },
     { name: "events/pickups", patches: eventsPickups },
     { name: "events/professor", patches: eventsProfessor },
     { name: "events/rewards", patches: eventsRewards },
+    { name: "events/save-points", patches: eventsSavePoints },
+    { name: "events/scene-variants", patches: eventsSceneVariants },
     { name: "events/timeline", patches: eventsTimeline },
-    { name: "expansion/bank-F4", patches: expansionBankF4 },
-    { name: "expansion/bank-F6", patches: expansionBankF6 },
-    { name: "expansion/bank-F7", patches: expansionBankF7 },
-    { name: "expansion/bank-F9", patches: expansionBankF9 },
-    { name: "expansion/bank-FA", patches: expansionBankFA },
-    { name: "expansion/bank-FB", patches: expansionBankFB },
-    { name: "expansion/bank-FE", patches: expansionBankFE },
     { name: "expansion/stride-F7", patches: expansionStrideF7 },
     { name: "graphics/portraits-and-palettes", patches: graphicsPortraitsAndPalettes },
+    { name: "graphics/raster", patches: graphicsRaster },
+    { name: "graphics/tiles", patches: graphicsTiles },
     { name: "maps/market", patches: mapsMarket },
     { name: "maps/metroplex", patches: mapsMetroplex },
     { name: "maps/pyramid", patches: mapsPyramid },
     { name: "maps/white-castle", patches: mapsWhiteCastle },
     { name: "menu/descriptions", patches: menuDescriptions },
     { name: "menu/prompts", patches: menuPrompts },
+    { name: "progression/alchemy", patches: progressionAlchemy },
     { name: "progression/experience", patches: progressionExperience },
     { name: "progression/stats", patches: progressionStats },
     { name: "pyramid/doors", patches: pyramidDoors },

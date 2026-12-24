@@ -24,5 +24,4 @@ export default [
   write(0xD1AF6D, ...hex("10 0E")),
   write(0xD1AFD3, ...hex("08 07")),
   write(0xD1CD95, 0x30),
-  write(0xD1CDC6, ...hex("22 00 00 F6 7A EA")),
 ]

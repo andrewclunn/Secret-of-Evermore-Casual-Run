@@ -190,7 +190,7 @@ export default [
   ...message(0x089D, 0xF9390A, 83, "\x96You're quite a frightening beast.\x80=\x80 Did you come from the jungle or the Bugmuck?\x86"),
   ...message(0x08A0, 0xF9395E, 80, "\x96Was that you that we saw flying on the back of that four-winged bird?\x80\xB5\x80 Nice!\x86"),
   ...message(0x08A3, 0xF939AF, 87, "\x96The Vipers get material for their weapons in the Mammoth Graveyard to the Northeast.\x97\x86"),
-  line(0xF93A08, 62, "Thanks for fighting off the creatures outside our village. \x80y\x80"), // separate fragment
+  line(0xF93A07, 63, "\x96Thanks for fighting off the creatures outside our village. \x80y\x80"), // separate fragment
   line(0xF93A47, 30, "Please take this Grass Vest.\x97\x86"), // separate fragment
   ...message(0x08AC, 0xF93A66, 1, "\x86"),
   ...message(0x08AF, 0xF93A68, 134, "\x96The jungle is full of vicious beasts, like the Vipers from the volcano.\x86Make sure that you're well equipped before you go out there.\x86"),

@@ -272,5 +272,5 @@ export default [
   ...message(0x1074, 0xF44263, 187, "\x96You can increase the protection and power of your arms with a Bronze Gauntlet.\x86I'll trade one to you for a souvenir spoon and 2 tapestries.\x86What do you say?\x80=\x80\x0A\x97\x8BIt's a deal.\x0A\x8BNo thanks."),
   ...message(0x1077, 0xF4431F, 35, "\x96\x87Excellent! Thanks for the trade!\x86"),
   line(0xF46460, 37, "My favorite part was the battle with "), // separate fragment
-  line(0xF466DE, 87, "How about the time that I turned into a paladin?\x0A\x8BNow I remember!\x0A\x8BDoesn't ring a bell."), // separate fragment
+  line(0xF466DD, 88, "\x96How about the time that I turned into a paladin?\x0A\x8BNow I remember!\x0A\x8BDoesn't ring a bell."), // separate fragment
 ]

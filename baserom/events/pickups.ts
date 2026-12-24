@@ -34,7 +34,14 @@ function isIngredient(check?: number[]) {
 const noExtra = [...readWord(extra), push, 0x30, 0x22]
 const single = [...readWord(amount), push, 0x31, 0x22]
 
+// $D2AA3A redirects a separate byte counter to this quantity check.
+const count = [0x07, ...offset(0x2305)]
+const bonus = [0x08, ...offset(extra)]
 export default [
+  write(0xF7F300, ...when([...count, push, ...bonus, 0x1A, push, 2, 99, 0x9E], [
+    0x14, ...offset(0x2305), ...count, push, 0x31, push, ...bonus, 0x1A, 0x9A,
+    ...setFlag(success, true),
+  ]), end),
   write(0xD2A5C6, ...call(award), end),
   write(award, ...tradeGoods.flatMap(([id, counter]) =>
     when(isPrize(id), [...addOne(counter), end])), end),

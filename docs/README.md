@@ -28,6 +28,10 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 
 | Task | Start here |
 | --- | --- |
+| Edit New Game Plus | [Reset paths and preserved flags](mappings.md#new-game-plus) |
+| Change the bead deal or save dialogue | [Shops and save points](mappings.md#shops-and-save-points) |
+| Change shared formula growth | [Alchemy family table](mappings.md#alchemy-families) |
+| Edit 16×16 graphics | [Tile IDs and pixel format](mappings.md#tiles) |
 | Edit level thresholds | [Boy, Dog and alchemy progression](../baserom/progression/experience.ts) |
 | Inspect or edit a map cell | [Grid lookup and editing example](mappings.md#grids) |
 | Change regional drops | [Loot table](../baserom/combat/loot.ts), [drop chance](../baserom/combat/remains.ts), [pickup scripts](../baserom/events/pickups.ts) and [worked example](mappings.md#enemy-loot) |

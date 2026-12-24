@@ -41,3 +41,15 @@ export const byteEquals = (ram: number, value: number) =>
 export const showText = (displayId: number) => [0x51, ...little(displayId)]
 export const clearText = 0x55
 export const nop = (count: number): number[] => Array(count).fill(0x4D)
+
+// Event branches use a signed word relative to the end of the instruction.
+export function branch(site: number, target: number, prefix: number[] = [0x04]) {
+  const distance = target - (site + prefix.length + 2)
+  if (!Number.isInteger(distance) || distance < -32768 || distance > 32767 ||
+      (site >>> 16) !== (target >>> 16)) throw Error("Event branch out of range")
+  return [...prefix, ...little(distance & 0xFFFF)]
+}
+export const answer = (temporary: boolean, ramOffset: number) =>
+  [temporary ? 0x1D : 0x1C, ...little(ramOffset), 0x30, 0xAC]
+export const delay = (frames: number) => frames <= 255
+  ? [0xA7, ...little(frames, 1)] : [0xA8, ...little(frames)]

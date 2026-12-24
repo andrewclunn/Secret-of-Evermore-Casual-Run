@@ -189,10 +189,10 @@ export default [
   ...message(0x20CD, 0xF641EF, 63, "\x96It can land wherever there is one of these special fire pits.\x86"),
   ...message(0x20D0, 0xF6422F, 26, "\x96Just look for the light.\x86"),
   ...message(0x20D3, 0xF6424A, 128, "\x96Visit me in my lab when you have all of the items.\x86I'll use them to complete my invention and send you to that place in space!\x86"),
-  line(0xF64602, 56, "I'm always happy to help my lab assis-good friend.\x86\x80=\x80\x96\x87"), // separate fragment
+  line(0xF64600, 58, "\x96\x87I'm always happy to help my lab assis-good friend.\x86\x80=\x80\x96\x87"), // separate fragment
   line(0xF6463A, 51, "Come back after you've dispatched the imposter.\x80\xB5\x80 "), // separate fragment
   line(0xF6466D, 42, "I'll help you return to that space place.\x86"), // separate fragment
-  line(0xF64701, 35, "That's why we're going there!\x86\x80=\x80\x96\x87"), // separate fragment
+  line(0xF64700, 36, "\x96That's why we're going there!\x86\x80=\x80\x96\x87"), // separate fragment
   line(0xF64724, 51, "I'm always happy to help my lab assis-good friend.\x86"), // separate fragment
   ...message(0x1C2F, 0xF64C00, 131, "\x96This forest is nowhere to lallygag.\x80=\x80 It's intense!\x80=\x80 And it's full of meanies.\x86I recommend that you walk softly and pack heat.\x85"),
   ...message(0x1C3B, 0xF64C84, 30, "\x96Hiya, pup.\x80y\x80 You look lost.\x86"),

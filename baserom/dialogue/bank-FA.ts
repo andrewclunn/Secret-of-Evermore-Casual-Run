@@ -3,10 +3,10 @@ import { line } from "../../src/patch.ts"
 
 // Display ID, CPU address, capacity before NUL, text. See docs/mappings.md#dialogue.
 export default [
-  line(0xFA0001, 35, "It worked! Naris will be so proud!\x86"), // separate fragment
-  line(0xFA0026, 48, "Do you believe Time Travel is possible?\x0A\x8BNo\x0A\x8BYes"), // separate fragment
-  line(0xFA0058, 44, "Want to help me with an experiment?\x0A\x8BNo\x0A\x8BYes"), // separate fragment
-  line(0xFA0086, 31, "Perhaps someday I can prove it."), // separate fragment
+  line(0xFA0000, 36, "\x96It worked! Naris will be so proud!\x86"), // separate fragment
+  line(0xFA0025, 49, "\x96Do you believe Time Travel is possible?\x0A\x8BNo\x0A\x8BYes"), // separate fragment
+  line(0xFA0057, 45, "\x96Want to help me with an experiment?\x0A\x8BNo\x0A\x8BYes"), // separate fragment
+  line(0xFA0085, 32, "\x96Perhaps someday I can prove it."), // separate fragment
   ...message(0x107A, 0xFA0100, 87, "\x96The people of the City are gathering in the Square.\x80y\x80 The Market will soon be empty.\x86"),
   ...message(0x107D, 0xFA0158, 65, "\x96You may enter our city by the authority of our fearless leader.\x86"),
   ...message(0x1080, 0xFA019A, 73, "\x96I'm sorry buddy.\x80=\x80 I don't have any dog treats-- \x80=\x80just chicken feed.\x86"),

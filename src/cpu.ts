@@ -1,8 +1,16 @@
 import { little, write } from "./patch.ts"
 
-// 65816 subset used by the recovered routines. Arithmetic and load immediates here are 16-bit.
+// 65816 subset used by the recovered routines. Immediates default to 16 bits. Use _imm8 when M is set.
 // Suffixes select direct page, long, indexed, indirect or immediate addressing.
 const modes = {
+  TDC: [0x7B, 0],
+  EOR: [0x4D, 2],
+  AND: [0x2D, 2],
+  CPY: [0xCC, 2],
+  LDY_X: [0xBC, 2],
+  ADC_X: [0x7D, 2],
+  LDA_imm8: [0xA9, 1],
+  ADC_imm8: [0x69, 1],
   SEP: [0xE2, 1],
   CPY_dp: [0xC4, 1],
   CPX: [0xEC, 2],

@@ -20,7 +20,6 @@ export default [
   write(0xCCD475, ...hex("40 06 F0")),
   write(0xCCD6BD, ...hex("5C 00 05 F6 EA EA EA")),
   write(0xCCD7DD, ...hex("E0 08 F0")),
-  write(0xCCD992, ...hex("00 69 F7 AB 38 60 EA EA EA EA EA EA")),
   write(0xCCDB12, ...hex("00 07 F0")),
   write(0xCCDB41, ...hex("D0 05 F0")),
   write(0xCCDB51, ...hex("80 06 F0")),

@@ -3,9 +3,9 @@ import { line } from "../../src/patch.ts"
 
 // Display ID, CPU address, capacity before NUL, text. See docs/mappings.md#dialogue.
 export default [
-  line(0xFB0001, 55, "If you seek the way forward, look behind the bookcase.\x86"), // separate fragment
-  line(0xFB003A, 64, "Five beads for 75 Jewels. Interested?\x0A\x8BBuy them.\x0A\x8BNot right now."), // separate fragment
-  line(0xFB007D, 31, "It's a deal. Enjoy your beads.\x86"), // separate fragment
+  line(0xFB0000, 56, "\x96If you seek the way forward, look behind the bookcase.\x86"), // separate fragment
+  line(0xFB0039, 65, "\x96Five beads for 75 Jewels. Interested?\x0A\x8BBuy them.\x0A\x8BNot right now."), // separate fragment
+  line(0xFB007B, 33, "\x96\x87It's a deal. Enjoy your beads.\x86"), // separate fragment
   ...message(0x134D, 0xFB0100, 46, "\x80y\x80 Do you want a lift?\x0A\x8BSure.\x0A\x8BNot right now."),
   ...message(0x1350, 0xFB012F, 42, "\x96\x87Have you got an Amulet of Annihilation?\x0A"),
   ...message(0x1353, 0xFB015A, 70, "\x96\x87Hey!  Potty mouth...\x80\xF1\x80\x87Have you got three Amulets of Annihilation?\x0A"),
@@ -389,6 +389,6 @@ export default [
   ...message(0x17C4, 0xFB45F1, 28, "Received Horace's Aura Magic"),
   ...message(0x17C7, 0xFB460E, 28, "Found Amulet of Annihilation"),
   ...message(0x17CA, 0xFB462B, 113, "\x96You probably don't enjoy a good bargain since you're a canine.\x86Animals don't have an appreciation for commerce.\x86"),
-  line(0xFB6001, 75, "With all the sound we're making, I half expect a Graboid to come after us.\x86"), // separate fragment
+  line(0xFB6000, 76, "\x96With all the sound we're making, I half expect a Graboid to come after us.\x86"), // separate fragment
   line(0xFB604C, 37, "Oh man, I think we lost some things.\x86"), // separate fragment
 ]

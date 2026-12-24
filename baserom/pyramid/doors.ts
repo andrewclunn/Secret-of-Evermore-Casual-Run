@@ -9,7 +9,7 @@ const doors = [
   { release: 0xD58FD4, flag: 0x0447, panel: 0xB7, init: 0xD58DE1 },
 ]
 const restore = 0xFCEB70
-const reset = 0xFA8240
+export const reset = 0xFA8240
 const originalReset = 0xFC8000
 
 export default [
@@ -24,7 +24,5 @@ export default [
     0x18, 0x67, 0x01, 0xB0, end), // original $23BF clear
 
   // Both timeline choices must start with fresh latches.
-  write(0xFA81A2, ...call(reset)),
-  write(0xFA865C, ...call(reset)),
   write(reset, ...call(originalReset), ...doors.flatMap(d => setFlag(d.flag, false)), end),
 ]
