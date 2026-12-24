@@ -12,3 +12,24 @@ export const skip = (bytes: number) => [0x04, ...little(bytes)]
 export const setFlag = (id: number, value: boolean) => [0x0c, ...little(id), value ? 0xb1 : 0xb0]
 export const ifClear = (id: number, distance: number) => [0x09, 0x85, ...little(id), ...little(distance)]
 export const end = 0x00
+
+// Forward branches are relative to the end of their displacement.
+// Keep the final expression bit explicit at the call site. See docs/mappings.md#events.
+export function when(condition: number[], yes: number[], no: number[] = []) {
+  const jump = no.length ? skip(no.length) : []
+  return [0x09, ...condition, ...little(yes.length + jump.length), ...yes, ...jump, ...no]
+}
+
+export const globalScript = (id: number) => [0xA3, ...little(id, 1)]
+export const changeMap = (map: number, x: number, y: number) =>
+  [0x22, ...little(x, 1), ...little(y, 1), ...little(map)]
+
+export function small(value: number) {
+  if (!Number.isInteger(value) || value < 0 || value > 15) throw Error("Expected a 4-bit literal")
+  return 0xB0 + value
+}
+
+export const setByte = (ram: number, value: number) => [0x14, ...little(ram - 0x2258), small(value)]
+export const setWord = (ram: number, value: number) => [0x18, ...little(ram - 0x2258), small(value)]
+export const byteEquals = (ram: number, value: number) =>
+  [0x07, ...little(ram - 0x2258), 0x29, small(value) & 0x7F, 0xA2]

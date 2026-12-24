@@ -1,179 +1,96 @@
-import { hex, little, write } from "../../src/patch.ts"
-import { end, pointer } from "../../src/event.ts"
+import { little, write } from "../../src/patch.ts"
+import { byteEquals, call, changeMap, end, globalScript, pointer, setByte, setFlag, when } from "../../src/event.ts"
 
-const reunited = 0x045E
-const selectedEntity = 0x0F42
+// See docs/mappings.md#events for VM operands and the US map-script table.
+const outside = 0x06
+const lower = 0x55
+const upper = 0x56
+const floor = { [outside]: 0, [lower]: 1, [upper]: 2 }
+type Room = keyof typeof floor
+const boyRoom = 0x2357
+const dogRoom = 0x2358
 const boy = 0x50
 const dog = 0x51
+const reunited = 0x045E
+const boyArrival = 0x0469
+const dogArrival = 0x046A
+const dogAbsent = 0x0048
+const boyAbsent = 0x0049
 
-// Jump past the guarded path after reunion. Use the global selection, since the
-// temporary script actor may still refer to the previous character after SELECT.
-function route(slot: number, address: number, actor: number, before: string, after: string) {
-  const guarded = hex(before)
+function route(id: number, address: number, actor: number, before: number[], after: number[], alternate: number[] = []) {
+  // Compare the global selection at $0F42. The temporary script actor can lag after SELECT.
+  const selected = [0x04, ...little(0x0F42), 0x55, 0x29, actor, 0xA2]
+  const guarded = when(selected, before, alternate)
+  const separated = [...guarded, ...(actor === boy ? [end] : [0x3F, 0xB4, 1, 0, ...little(id), end])]
   return [
-    write(slot, ...pointer(address)),
-    write(address, 0x08, 0x85, ...little(reunited), ...little(guarded.length + 8),
-      0x09, 0x04, ...little(selectedEntity), 0x55, 0x29, actor, 0xA2,
-      ...guarded, ...hex(after)),
+    write(0xD28294 + id, ...pointer(address)),
+    write(address, 0x08, 0x85, ...little(reunited), ...little(separated.length), ...separated, ...after),
   ]
 }
 
+function stairs(id: number, address: number, from: Room, to: Room, x: number, y: number, setup: number) {
+  const intro = from === outside || to === outside ? globalScript(0) : []
+  const leave = to === lower || setup === 0x28
+    ? when([0x85, ...little(0x0462)], [...setFlag(dogArrival, true), ...setFlag(dogAbsent, true)]) : []
+  const arrival = to === outside
+    ? when(byteEquals(dogRoom, floor[outside]), setFlag(dogArrival, true))
+    : from === lower ? setFlag(dogArrival, true) : []
+  const update = setByte(boyRoom, floor[to])
+  const path = setup === 0x28
+    ? [...leave, ...arrival, ...setFlag(boyAbsent, false), ...update]
+    : [...leave, ...update, ...arrival]
+  const exit = [...globalScript(setup), ...changeMap(to, x, y), end]
+  // After reunion the native path updates the current actor's floor.
+  return route(id, address, boy, [...intro, ...path, ...exit],
+    [...intro, ...when([0xD7], setByte(dogRoom, floor[to]), path), ...exit])
+}
+
+const switchRooms: Record<number, Room> = { 0x1878: lower, 0x1881: upper, 0x195C: outside }
+
+function switchFrom(actor: number, id: number) {
+  const current = switchRooms[id]
+  const leavingDog = actor === dog
+  const destination = leavingDog ? boyRoom : dogRoom
+  const select = [0x98, leavingDog ? 0xD0 : 0xD1]
+  const restore = leavingDog ? 0xBD : 0xBF
+  const sameRoom = current === outside ? [...select, restore] : [restore, ...select]
+  const disable = leavingDog ? 0xBE : 0xBC
+  const save = call(leavingDog ? 0xD2A411 : 0xD2A3F3)
+  const start = !leavingDog && current === outside ? [...save, disable] : [disable, ...save]
+
+  function travel(to: Room) {
+    const fade = to === outside || (current === outside && (to === lower || !leavingDog))
+    const entry = to === outside ? changeMap(outside, 0x4B, 0xA9)
+      : to === lower ? changeMap(lower, 0x89, 0x97) : changeMap(upper, 0x53, 0x7B)
+    return [...setFlag(leavingDog ? boyArrival : dogArrival, true),
+      ...(fade ? globalScript(0) : []), ...globalScript(0x2E), ...select, ...entry]
+  }
+
+  const [first, last] = ([lower, upper, outside] as Room[]).filter(room => room !== current)
+  return [...start, ...setByte(leavingDog ? dogRoom : boyRoom, floor[current]),
+    ...when(byteEquals(destination, floor[current]), sameRoom,
+      when(byteEquals(destination, floor[first]), travel(first),
+        when(byteEquals(destination, floor[last]), travel(last))))]
+}
+
+function select(id: number, address: number) {
+  return route(id, address, dog, switchFrom(dog, id), [0xBD, 0xBF, 0x98, 0xD3, end], switchFrom(boy, id))
+}
+
 export default [
-  // Disable the reverse water jump only. Inward and exit triggers stay active.
-  write(0xD58A61, end),
-
-  // Map 06 trigger 0096 → $D6C7CB after reunion
-  ...route(0xD2832A, 0xFCE6B8, boy,
-    `
-      0E 00 A3 00 14 FF 00 B2 A3 26 22 54 70 56 00 00 00
-    `,
-    `
-      A3 00 09 D7 07 00 14 00 01 B2 04 04 00 14 FF 00 B2 A3 26 22
-      54 70 56 00 00
-    `),
-
-  // Map 06 trigger 0099 → $D6C7B2 after reunion
-  ...route(0xD2832D, 0xFCE680, boy,
-    `
-      0E 00 A3 00 14 FF 00 B2 A3 26 22 74 70 56 00 00 00
-    `,
-    `
-      A3 00 09 D7 07 00 14 00 01 B2 04 04 00 14 FF 00 B2 A3 26 22
-      74 70 56 00 00
-    `),
-
-  // Map 06 trigger 009C → $D6C7E4 after reunion
-  ...route(0xD28330, 0xFCE6F0, boy,
-    `
-      0E 00 A3 00 14 FF 00 B2 A3 1C 22 8C 48 56 00 00 00
-    `,
-    `
-      A3 00 09 D7 07 00 14 00 01 B2 04 04 00 14 FF 00 B2 A3 1C 22
-      8C 48 56 00 00
-    `),
-
-  // Map 55 trigger 0DC8 → $D585FB after reunion
-  ...route(0xD2905C, 0xFCE765, boy,
-    `
-      10 00 14 FF 00 B2 0C 6A 04 B1 A3 26 22 06 18 56 00 00 00
-    `,
-    `
-      09 D7 07 00 14 00 01 B2 04 08 00 14 FF 00 B2 0C 6A 04 B1 A3
-      26 22 06 18 56 00 00
-    `),
-
-  // Map 55 trigger 0DCB → $D585E0 after reunion
-  ...route(0xD2905F, 0xFCE729, boy,
-    `
-      10 00 14 FF 00 B2 0C 6A 04 B1 A3 26 22 B6 68 56 00 00 00
-    `,
-    `
-      09 D7 07 00 14 00 01 B2 04 08 00 14 FF 00 B2 0C 6A 04 B1 A3
-      26 22 B6 68 56 00 00
-    `),
-
-  // Map 56 trigger 0E4C → $D5953E after reunion
-  ...route(0xD290E0, 0xFCE7F1, boy,
-    `
-      1A 00 09 85 62 04 08 00 0C 6A 04 B1 0C 48 00 B1 14 FF 00 B1
-      A3 21 22 3E 3E 55 00 00 00
-    `,
-    `
-      09 D7 07 00 14 00 01 B1 04 12 00 09 85 62 04 08 00 0C 6A 04
-      B1 0C 48 00 B1 14 FF 00 B1 A3 21 22 3E 3E 55 00 00
-    `),
-
-  // Map 56 trigger 0E4F → $D59519 after reunion
-  ...route(0xD290E3, 0xFCE7A1, boy,
-    `
-      1A 00 09 85 62 04 08 00 0C 6A 04 B1 0C 48 00 B1 14 FF 00 B1
-      A3 21 22 D4 6C 55 00 00 00
-    `,
-    `
-      09 D7 07 00 14 00 01 B1 04 12 00 09 85 62 04 08 00 0C 6A 04
-      B1 0C 48 00 B1 14 FF 00 B1 A3 21 22 D4 6C 55 00 00
-    `),
-
-  // Map 56 trigger 0E52 → $D59563 after reunion
-  ...route(0xD290E6, 0xFCE8E5, boy,
-    `
-      2D 00 A3 00 09 85 62 04 08 00 0C 6A 04 B1 0C 48 00 B1 09 07
-      00 01 29 30 A2 04 00 0C 6A 04 B1 0C 49 00 B0 14 FF 00 B0 A3
-      28 22 5B 33 06 00 00 00
-    `,
-    `
-      A3 00 09 D7 07 00 14 00 01 B0 04 23 00 09 85 62 04 08 00 0C
-      6A 04 B1 0C 48 00 B1 09 07 00 01 29 30 A2 04 00 0C 6A 04 B1
-      0C 49 00 B0 14 FF 00 B0 A3 28 22 5B 33 06 00 00
-    `),
-
-  // Map 56 trigger 0E55 → $D594F3 after reunion
-  ...route(0xD290E9, 0xFCE893, boy,
-    `
-      1B 00 A3 00 14 FF 00 B0 09 07 00 01 29 30 A2 04 00 0C 6A 04
-      B1 A3 21 22 46 4E 06 00 00 00
-    `,
-    `
-      A3 00 09 D7 07 00 14 00 01 B0 04 11 00 14 FF 00 B0 09 07 00
-      01 29 30 A2 04 00 0C 6A 04 B1 A3 21 22 46 4E 06 00 00
-    `),
-
-  // Map 56 trigger 0E58 → $D594CD after reunion
-  ...route(0xD290EC, 0xFCE841, boy,
-    `
-      1B 00 A3 00 14 FF 00 B0 09 07 00 01 29 30 A2 04 00 0C 6A 04
-      B1 A3 21 22 5E 4E 06 00 00 00
-    `,
-    `
-      A3 00 09 D7 07 00 14 00 01 B0 04 11 00 14 FF 00 B0 09 07 00
-      01 29 30 A2 04 00 0C 6A 04 B1 A3 21 22 5E 4E 06 00 00
-    `),
-
-  // Pyramid SELECT 1878
-  ...route(0xD29B0C, 0xFCE95B, dog,
-    `
-      4C 00 BE 29 11 24 00 14 00 01 B1 09 07 FF 00 29 31 A2 06 00
-      BD 98 D0 04 31 00 09 07 FF 00 29 32 A2 10 00 0C 69 04 B1 A3
-      2E 98 D0 22 53 7B 56 00 04 18 00 09 07 FF 00 29 30 A2 0F 00
-      0C 69 04 B1 A3 00 A3 2E 98 D0 22 4B A9 06 00 04 49 00 BC 29
-      F3 23 00 14 FF 00 B1 09 07 00 01 29 31 A2 06 00 BF 98 D1 04
-      31 00 09 07 00 01 29 32 A2 10 00 0C 6A 04 B1 A3 2E 98 D1 22
-      53 7B 56 00 04 18 00 09 07 00 01 29 30 A2 0F 00 0C 6A 04 B1
-      A3 00 A3 2E 98 D1 22 4B A9 06 00 3F B4 01 00 78 18 00
-    `,
-    `
-      BD BF 98 D3 00
-    `),
-
-  // Pyramid SELECT 1881
-  ...route(0xD29B15, 0xFCEA0C, dog,
-    `
-      4C 00 BE 29 11 24 00 14 00 01 B2 09 07 FF 00 29 32 A2 06 00
-      BD 98 D0 04 31 00 09 07 FF 00 29 31 A2 10 00 0C 69 04 B1 A3
-      2E 98 D0 22 89 97 55 00 04 18 00 09 07 FF 00 29 30 A2 0F 00
-      0C 69 04 B1 A3 00 A3 2E 98 D0 22 4B A9 06 00 04 49 00 BC 29
-      F3 23 00 14 FF 00 B2 09 07 00 01 29 32 A2 06 00 BF 98 D1 04
-      31 00 09 07 00 01 29 31 A2 10 00 0C 6A 04 B1 A3 2E 98 D1 22
-      89 97 55 00 04 18 00 09 07 00 01 29 30 A2 0F 00 0C 6A 04 B1
-      A3 00 A3 2E 98 D1 22 4B A9 06 00 3F B4 01 00 81 18 00
-    `,
-    `
-      BD BF 98 D3 00
-    `),
-
-  // Pyramid SELECT 195C
-  ...route(0xD29BF0, 0xFCEABD, dog,
-    `
-      4C 00 BE 29 11 24 00 14 00 01 B0 09 07 FF 00 29 30 A2 06 00
-      98 D0 BD 04 31 00 09 07 FF 00 29 31 A2 12 00 0C 69 04 B1 A3
-      00 A3 2E 98 D0 22 89 97 55 00 04 16 00 09 07 FF 00 29 32 A2
-      0D 00 0C 69 04 B1 A3 2E 98 D0 22 53 7B 56 00 04 4B 00 29 F3
-      23 00 BC 14 FF 00 B0 09 07 00 01 29 30 A2 06 00 98 D1 BF 04
-      33 00 09 07 00 01 29 31 A2 12 00 0C 6A 04 B1 A3 00 A3 2E 98
-      D1 22 89 97 55 00 04 18 00 09 07 00 01 29 32 A2 0F 00 0C 6A
-      04 B1 A3 00 A3 2E 98 D1 22 53 7B 56 00 3F B4 01 00 5C 19 00
-    `,
-    `
-      BD BF 98 D3 00
-    `),
+  write(0xD58A61, end), // disable only the reverse water jump
+  // Trigger, script address, source, destination, tile X/Y, transition script.
+  ...stairs(0x0096, 0xFCE6B8, outside, upper, 0x54, 0x70, 0x26),
+  ...stairs(0x0099, 0xFCE680, outside, upper, 0x74, 0x70, 0x26),
+  ...stairs(0x009C, 0xFCE6F0, outside, upper, 0x8C, 0x48, 0x1C),
+  ...stairs(0x0DC8, 0xFCE765, lower, upper, 0x06, 0x18, 0x26),
+  ...stairs(0x0DCB, 0xFCE729, lower, upper, 0xB6, 0x68, 0x26),
+  ...stairs(0x0E4C, 0xFCE7F1, upper, lower, 0x3E, 0x3E, 0x21),
+  ...stairs(0x0E4F, 0xFCE7A1, upper, lower, 0xD4, 0x6C, 0x21),
+  ...stairs(0x0E52, 0xFCE8E5, upper, outside, 0x5B, 0x33, 0x28),
+  ...stairs(0x0E55, 0xFCE893, upper, outside, 0x46, 0x4E, 0x21),
+  ...stairs(0x0E58, 0xFCE841, upper, outside, 0x5E, 0x4E, 0x21),
+  ...select(0x1878, 0xFCE95B),
+  ...select(0x1881, 0xFCEA0C),
+  ...select(0x195C, 0xFCEABD),
 ]

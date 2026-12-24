@@ -1,8 +1,11 @@
 import { little, write } from "./patch.ts"
 
-// 65816 subset used by the recovered routines. Immediate operands here are 16-bit.
+// 65816 subset used by the recovered routines. Arithmetic and load immediates here are 16-bit.
 // Suffixes select direct page, long, indexed, indirect or immediate addressing.
 const modes = {
+  REP: [0xC2, 1],
+  LDA_indirectLong: [0xA7, 1],
+  INC_dp: [0xE6, 1],
   ADC: [0x6D, 2],
   PHP: [0x08, 0],
   CLC: [0x18, 0],

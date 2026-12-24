@@ -8,10 +8,10 @@ export function relocations(base: Buffer) {
     return { address, data: Array.from(base.subarray(offset, offset + size)) }
   }
   return [
-    copy(0xF01000, 0xDED770, 1210),
+    copy(0xF011BB, 0xDED92B, 767),
     copy(0xF07263, 0xDEF682, 35199),
     copy(0xF67FC0, 0xC56F7B, 2115),
-    copy(0xFC0000, 0xDFAAEB, 1101),
+    copy(0xFC01AF, 0xDFAC9A, 670),
     copy(0xFC4B33, 0xDFD0CB, 1048),
     copy(0xFF77B0, 0xDCFAD0, 34096),
   ]

@@ -24,14 +24,18 @@ npm run verify
 
 ## Find the source
 
+See the [ROM mapping guide](mappings.md) for address calculations, upstream decoder links and unresolved ranges.
+
 | Task | Start here |
 | --- | --- |
+| Edit level thresholds | [Boy, Dog and alchemy progression](../baserom/progression/experience.ts) |
+| Move map triggers | [Pyramid, Market and White Castle](../baserom/maps/) |
 | Change charge behavior | [Running](../baserom/controls/running.ts) and [control helpers](../baserom/controls/multiplayer.ts) |
 | Change Dog form switching or rewards | [L-button handler](../baserom/dog/form.ts), [sniff dispatcher](../baserom/dog/sniff.ts), [growth](../baserom/dog/growth.ts) |
 | Trace Player 3 | [Hooks](../baserom/engine/hooks.ts), [reflection routines](../baserom/reflection/actors.ts), [symbols](../baserom/symbols.ts) |
 | Adjust Pyramid logic | [Doors and timeline resets](../baserom/pyramid/doors.ts), [stairs, SELECT and water jump](../baserom/pyramid/transitions.ts) |
 | Change a speaker or scene | [Blimp](../baserom/events/blimp.ts), [arena interruption](../baserom/events/arena.ts) |
-| Edit words or redirects | [Dialogue banks](../baserom/dialogue/), [pointer table](../baserom/dialogue/pointers.ts), [menu descriptions](../baserom/menu/descriptions.ts) |
+| Edit words or redirects | [Dialogue banks](../baserom/dialogue/), [message and pointer encoder](../src/text.ts), [menu descriptions](../baserom/menu/descriptions.ts) |
 | Trace reused cartridge data | [Six relocations](../baserom/maps/relocations.ts) read directly from the clean input |
 | Investigate raw data | [Expansion](../baserom/expansion/), [events](../baserom/events/), [engine](../baserom/engine/) and the [address-ordered 2.6 notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm) |
 
@@ -42,12 +46,12 @@ For an emulator address, find the TSV row whose CPU range contains it. For examp
 **Dialogue.** Search for the spoken phrase. In [bank F1](../baserom/dialogue/bank-F1.ts), changing “Found a trade good.” to “Found a trade item.” preserves all 19 bytes.
 
 ```ts
-line(0xF16800, 19, "Found a trade item."),
+...message(0x001B, 0xF16800, 19, "Found a trade item."),
 ```
 
-Each string describes a fixed byte span. One line can include multiple pages or just part of a sentence. Preserve control bytes such as `\x86` and character substitutions. Use ASCII for new prose. The length check catches accidental size changes. For longer text, find a verified allocation, include the appropriate terminator and repoint every caller. The builder does not wrap, compress or relocate text automatically. Display ID `0x001B` is a byte offset into the table at `$D1D000`. The [text encoder](../src/text.ts) stores uncompressed lower-half targets. Compressed native text uses bit 23 and remains separate.
+Each `message` combines its display ID, CPU address, byte capacity and text. The builder emits the pointer and adds a NUL terminator. Shorter text is padded with zeros. An edit exceeding the slot fails. Use the existing `line` format for fixed-length fragments without a confirmed standalone pointer. Preserve control bytes such as `\x86` and character substitutions. Use ASCII for new prose. The length check catches accidental size changes. For longer text, find a verified allocation, include the appropriate terminator and repoint every caller. The builder does not wrap, compress or relocate text automatically. Display ID `0x001B` is a byte offset into the table at `$D1D000`. The [text encoder](../src/text.ts) stores uncompressed lower-half targets. Compressed native text uses bit 23 and remains separate.
 
-**Events.** The [event helpers](../src/event.ts) pack addresses from upper half-banks starting at `$D28000`. For example, `call(0xFCEB70)` emits `29 70 6B 15`. In the Pyramid, each door row ties the release trigger to a saved flag, panel and initializer. Both map entry and timeline reset consume the same rows. The transition module computes branch lengths and separates pre-reunion logic from the original path. The inner scripts still contain VM bytes.
+**Events.** The [event helpers](../src/event.ts) pack addresses from upper half-banks starting at `$D28000`. For example, `call(0xFCEB70)` emits `29 70 6B 15`. In the Pyramid, each door row ties the release trigger to a saved flag, panel and initializer. Both map entry and timeline reset consume the same rows. The transition module computes branch lengths and separates pre-reunion logic from the original path. The staircase and SELECT builders calculate branch displacements from their bodies. See the [event mapping notes](mappings.md#events) before changing the remaining literal operands.
 
 **65816 code.** The [instruction subset](../src/cpu.ts) encodes explicit addressing modes. For example, `op(0xF00B83, "CMP_imm", cap)` emits a 16-bit immediate comparison. Relative branches accept a CPU target and check displacement. Addresses stay fixed. Changing instruction lengths requires reviewing following addresses, branch targets, register widths and other callers. The linker checks collisions and bounds but cannot verify runtime CPU state.
 

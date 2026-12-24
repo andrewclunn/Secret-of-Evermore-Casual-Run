@@ -1,4 +1,4 @@
-import { write, hex, repeat } from "../../src/patch.ts"
+import { write, hex } from "../../src/patch.ts"
 
 export default [
   write(0xD98246, 0x04),
@@ -78,8 +78,6 @@ export default [
   write(0xD9C2A6, ...hex("A3 03 4D 4D 4D 4D")),
   write(0xD9C2BD, ...hex("A3 03 4D 4D 4D 4D")),
   write(0xD9C5FF, 0x03),
-  write(0xD9C876, ...hex("29 80 50 15")),
-  ...repeat(0xD9C87A, 14, 1, 0x4D),
   write(0xD9CCA8, 0x03),
   write(0xD9CCB0, 0x03),
   write(0xD9CCC5, 0x03),

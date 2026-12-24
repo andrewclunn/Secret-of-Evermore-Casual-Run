@@ -8,7 +8,7 @@ This document describes what changes **compared with the original game**.
 
 For the changes introduced in **2.1**, **2.2**, **2.3**, **2.4**, **2.5** and **2.6**, see the [changelog](CHANGELOG.md).
 
-[Download the v2.6 IPS patch](Secret_of_Evermore_Casual_Run_v2.6.ips) | [TypeScript source](baserom/) | [Build and editing guide](docs/README.md) | [2.6 ASM reference](Build/Secret_of_Evermore_Casual_Run_v2.6.asm)
+[Download the v2.6 IPS patch](Secret_of_Evermore_Casual_Run_v2.6.ips) | [TypeScript source](baserom/) | [Build and editing guide](docs/README.md) | [ROM mappings and open questions](docs/mappings.md) | [2.6 ASM reference](Build/Secret_of_Evermore_Casual_Run_v2.6.asm)
 
 ## Controls and menus
 

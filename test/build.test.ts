@@ -9,9 +9,9 @@ import { table, textPointer } from "../src/text.ts"
 
 test("all modules link without collisions and relocations use the original base", () => {
   const base = Buffer.alloc(usa.size)
-  base[0x1ed770] = 0xab
+  base[0x1ed92b] = 0xab
   const layout = link(modules(base))
-  assert.equal(layout.find(p => p.address === 0xf01000)?.data[0], 0xab)
+  assert.equal(layout.find(p => p.address === 0xf011bb)?.data[0], 0xab)
   assert.throws(() => build(base, layout), /clean unheadered/)
 })
 

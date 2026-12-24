@@ -13,3 +13,13 @@ export function table(id: number, ...targets: number[]) {
     throw Error("Outside text table")
   return write(0xd1d000 + id, ...targets.flatMap(textPointer))
 }
+
+// Keep the pointer and payload together. Capacity excludes the terminating NUL.
+// Shorter edits zero-fill the old tail without moving adjacent messages.
+export function message(id: number, address: number, capacity: number, text: string) {
+  const bytes = Array.from(text, c => c.codePointAt(0)!)
+  if (!Number.isInteger(capacity) || capacity < bytes.length ||
+      (address & 0xffff) + capacity >= 0x8000 || bytes.some(b => b === 0 || b > 255))
+    throw Error(`Invalid message $${id.toString(16)}: ${bytes.length} bytes, capacity ${capacity}`)
+  return [table(id, address), write(address, ...bytes, ...Array(capacity + 1 - bytes.length).fill(0))]
+}

@@ -1,6 +1,7 @@
 import { write, hex, repeat } from "../../src/patch.ts"
 
 export default [
+  write(0xF014BA, 0x73, 0x44), // follows relocated Pyramid data
   write(0xF014BD, ...hex(`
     70 44 70 44 78 44 80 44 88 44 80 44 90 44 98 44 A0 44 A8 44 80 44 B0 44
     80 44 B8 44 98 44 A0 44 A8 44 C0 44 88 44 C0 44 B8 44 98 44 A0 44 A8 44

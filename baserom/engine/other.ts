@@ -2,9 +2,6 @@ import { write, hex } from "../../src/patch.ts"
 
 export default [
   write(0xDCD56F, 0x17),
-  write(0xDFFE0F, ...hex("00 00 FC")),
-  write(0xDFFF3B, ...hex("00 10 F0")),
-  write(0xDFFFB3, ...hex("00 30 FF")),
   write(0xE05991, ...hex("DD DD 95 95 D5 D5 95 95 DD DD 60")),
   write(0xE0599D, 0xDD),
   write(0xE0599F, 0x95),
