@@ -1,201 +1,120 @@
-import { write, hex } from "../../src/patch.ts"
+import { routine, type Instruction } from "../../src/cpu.ts"
+import { line } from "../../src/patch.ts"
+
+const assignment = 0xF2
+const leader = 0x7E0F42
+const unavailable = 0x7E2261
+const boy = 0x4E89
+const dog = 0x4F37
+const start = 0x1000
+const select = 0x2000
+const boyHeld = 0x0EC6
+const boyPressed = 0x0104
+const dogHeld = 0xFC // also scratch space for the HUD address and input mask
+const dogPressed = 0xFE
+const readPad1 = 0xF00250
+const readPad2 = 0xF00255
+
+function sample(held: number, previous: number, read: number): Instruction[] {
+  const pressed = held + 2
+  return [
+    ["LDA_dp", held], ["STA_dp", previous], ["EOR_dp", pressed],
+    ["EOR_imm", 0xFFFF], ["STA_dp", pressed], ["JSR", read],
+    ["STA_dp", held], ["AND_dp", pressed], ["STA_dp", pressed],
+  ]
+}
+
+// Only replace the tile if the existing HUD tile belongs to the expected set.
+function indicator(site: number, hidden: number, base: number, offset: number,
+                   pad1: number, pad2: number, idle: number, first: number) {
+  return routine(site, site + 53, [
+    ["LDA_long", unavailable], ["BIT_imm", hidden], ["BNE", site + 53],
+    ["LDA", base], ["CLC"], ["ADC_imm", offset], ["JSR", 0xF00900], ["BEQ", site + 53],
+    ["LDA_dp", 0xFC], ["STA", 0x2116], ["TYA"], ["BIT_imm", pad1], ["BNE", "first"],
+    ["BIT_imm", pad2], ["BNE", "second"], ["LDA_imm", idle], ["BRA", "draw"],
+    "first", ["LDA_imm", first], ["BRA", "draw"], "second", ["LDA_imm", first + 1],
+    "draw", ["STA", 0x2118],
+  ])
+}
 
 export default [
-  write(0xF00000, ...hex(`
-    AD D9 FF C9 01 33 D0 30 A5 F4 85 EE 45 F6 49 FF FF 85 F6 20 50 02 85 F4
-    25 F6 85 F6 AD CD FF
-  `)),
-  write(0xF0001F, ...hex(`
-    CD CD FF D0 14 A5 F8 85 F0 45 FA 49 FF FF 85 FA 20 55 02 85 F8 25 FA 85
-    FA A5 F2 A8 29 0F
-  `)),
-  write(0xF0003E, ...hex("D0 14 AF 42 0F 7E C9 37 4F F0 05 A9 11")),
-  write(0xF0004C, ...hex("80 03 A9 22")),
-  write(0xF00051, ...hex("85 F2 A8 AF 42 0F 7E C9 37 4F F0 1F C9 89 4E D0 2B 98 89 10")),
-  write(0xF00066, ...hex("D0 25 89 05")),
-  write(0xF0006B, ...hex("D0 1A 89 03")),
-  write(0xF00070, ...hex("F0 05 49 03")),
-  write(0xF00075, ...hex("80 10 49 0C")),
-  write(0xF0007A, ...hex("80 0B 98 89 20")),
-  write(0xF00080, ...hex("D0 0B 89 0A")),
-  write(0xF00085, ...hex("F0 E6 49 30")),
-  write(0xF0008A, ...hex("85 F2 A8 AD CF FF")),
-  write(0xF00090, ...hex("CD CF FF D0 09 A5 E8 F0 0B 89 02")),
-  write(0xF0009C, ...hex("D0 03 82 F2")),
-  write(0xF000A1, ...hex("82 85")),
-  write(0xF000A4, ...hex("AF 61 22 7E 89 03")),
-  write(0xF000AB, ...hex("D0 F4 80 37 EA 29")),
-  write(0xF000B2, ...hex("10 F0 31 AD EE")),
-  write(0xF000B8, 0x29),
-  write(0xF000BA, ...hex("10 D0 29 98 89 03")),
-  write(0xF000C1, ...hex("F0 16 89 0C")),
-  write(0xF000C6, ...hex("F0 1E 29 CC FF 85 F2 29 0C")),
-  write(0xF000D0, ...hex("0A 0A 05 F2 85 F2 A8 80 0D 29 0C")),
-  write(0xF000DC, ...hex("4A 4A 49 03")),
-  write(0xF000E1, ...hex("05 F2 85 F2 A8 AD D1 FF")),
-  write(0xF000E9, ...hex("CD D1 FF D0 3B AD F8")),
-  write(0xF000F1, 0x29),
-  write(0xF000F3, ...hex("10 F0 33 AD F0")),
-  write(0xF000F9, 0x29),
-  write(0xF000FB, ...hex("10 D0 2B 98 89 0C")),
-  write(0xF00102, ...hex("F0 18 89 03")),
-  write(0xF00107, ...hex("F0 20 29 C3 FF 85 F2 29 03")),
-  write(0xF00111, ...hex("0A 0A 0A 0A 05 F2 85 F2 A8 80 0D 29 03")),
-  write(0xF0011F, ...hex("0A 0A 49 0C")),
-  write(0xF00124, ...hex("05 F2 85 F2 A8 AF 61 22 7E 89 02")),
-  write(0xF00130, ...hex("D0 2C AD 1D 05 18 69 40 0B 20")),
-  write(0xF0013B, ...hex("09 F0 20 A5 FC 8D 16 21 98 89 01")),
-  write(0xF00147, ...hex("D0 0A 89 04")),
-  write(0xF0014C, ...hex("D0 0A A9 EB 2B 80 08 A9 F9 2B 80 03 A9 FA 2B 8D 18 21 AF 61 22 7E 89 01")),
-  write(0xF00165, ...hex("D0 2C AD 61 05 18 69 49 0B 20")),
-  write(0xF00170, ...hex("09 F0 20 A5 FC 8D 16 21 98 89 02")),
-  write(0xF0017C, ...hex("D0 0A 89 08")),
-  write(0xF00181, ...hex("D0 0A A9 EB 6B 80 08 A9 FC 2B 80 03 A9 FD 2B 8D 18 21 98 89 03")),
-  write(0xF00197, ...hex("F0 0A 89 0C")),
-  write(0xF0019C, ...hex("F0 05 A9 BF DF 80 03 A9 FF DF 85 FC 98 89 01")),
-  write(0xF001AC, ...hex("F0 0B A5 F6 25 FC 8D 04 01 A5 F4 80 0E 89 04")),
-  write(0xF001BC, ...hex("F0 13 A5 FA 25 FC 8D 04 01 A5 F8 25 FC 8D C6 0E A9")),
-  write(0xF001CF, ...hex("80 09 9C 04 01 9C C6 0E A9 FF FF 8F CF 4F 7E 98 89 02")),
-  write(0xF001E2, ...hex("F0 0A A5 F6 25 FC 85 FE A5 F4 80 0D 89 08")),
-  write(0xF001F1, ...hex("F0 11 A5 FA 25 FC 85 FE A5 F8 25 FC 85 FC A9")),
-  write(0xF00202, ...hex("80 07 64 FE 64 FC A9 FF FF 8F 21 4F 7E A5 F8 05 F4 29")),
-  write(0xF00215, ...hex("20 D0 03 0D C6 0E 8D C6 0E 98 89 10")),
-  write(0xF00222, ...hex("F0 05 A9 89 4E 80 08 89 20")),
-  write(0xF0022C, ...hex("F0 07 A9 37 4F 8F 42 0F 7E A9 01")),
-  write(0xF00238, ...hex("85 E8 AD D9 FF C9 01 33 D0 01 6B DB 45 74 52 6E 58 60")),
-  write(0xF00270, ...hex("48 64 E8 AD CF 4F C9 FF FF F0 1E A5 F2 89 01")),
-  write(0xF00280, ...hex(`
-    D0 0A A9 40 40 0D 25 0B 14 FA 80 08 A9 40 40 0D 25 0B 14 F6 68 5C 88 CD
-    8F 68 5C 66 D0 8F
-  `)),
-  write(0xF002A0, ...hex("48 64 E8 AD 21 4F C9 FF FF F0 1E A5 F2 89 02")),
-  write(0xF002B0, ...hex(`
-    D0 0A A9 40 40 0D 25 0B 14 FA 80 08 A9 40 40 0D 25 0B 14 F6 68 5C CC CE
-    8F 68 5C B0 D0 8F
-  `)),
-  write(0xF002D0, ...hex(`
-    C0 89 4E 90 1B C0 89 4E F0 0A C0 37 4F D0 11 AD 21 4F 80 03 AD CF 4F C9
-    FF FF D0 04 A9 01
-  `)),
-  write(0xF002EF, ...hex("6B A9")),
-  write(0xF002F3, 0x6B),
-  write(0xF00300, ...hex("20 22 09 F0 07 89")),
-  write(0xF00307, ...hex("02 5C CB AD 8E 5C BC AD 8E")),
-  write(0xF00320, ...hex("20 22 09 89")),
-  write(0xF00325, ...hex("02 6B")),
-  write(0xF00328, ...hex("AD F0 32 F0 04 A5 F6 80 02 A5 FA 60")),
-  write(0xF00338, ...hex("20 22 09 29")),
-  write(0xF0033D, ...hex("20 6B")),
-  write(0xF00340, ...hex("20 22 09 29 80 10 6B")),
-  write(0xF00350, ...hex("22 50 86 80 A5 E8 09 02")),
-  write(0xF00359, ...hex("85 E8 6B")),
-  write(0xF00360, ...hex("20 A0 09 6B")),
-  write(0xF00370, ...hex("20 39 09 29 90 10 22")),
-  write(0xF00378, ...hex("12 F5 6B")),
-  write(0xF00380, ...hex("20 39 09 29 80 9F 22")),
-  write(0xF00388, ...hex("12 F5 6B")),
-  write(0xF00390, ...hex("20 39 09 89")),
-  write(0xF00395, ...hex("05 6B")),
-  write(0xF003A0, 0xA9),
-  write(0xF003A2, ...hex("0F 20 A0 09 6B")),
-  write(0xF003B0, 0xA9),
-  write(0xF003B2, ...hex("20 20 A0 09 6B")),
-  write(0xF003C0, 0xA9),
-  write(0xF003C2, ...hex("50 20 A0 09 6B")),
-  write(0xF003D0, ...hex("20 39 09 29 80 1F 22")),
-  write(0xF003D8, ...hex("12 F5 6B")),
-  write(0xF003E0, ...hex("20 39 09 29 80 8F 22")),
-  write(0xF003E8, ...hex("12 F5 6B")),
-  write(0xF003F0, ...hex("20 39 09 29 F0 90 22")),
-  write(0xF003F8, ...hex("12 F5 6B")),
-  write(0xF00400, ...hex("20 39 09 D0 04 5C AC 92 8D 5C F1 92 8D")),
-  write(0xF00410, ...hex("20 39 09 D0 04 5C A4 95 8D 5C E9 95 8D")),
-  write(0xF00420, ...hex("20 39 09 D0 04 5C 8F 98 8D 5C D4 98 8D")),
-  write(0xF00430, ...hex("20 39 09 29 90 10 22")),
-  write(0xF00438, ...hex("12 F5 6B")),
-  write(0xF00440, ...hex("20 39 09 D0 04 5C BD C1 8C 5C CC C1 8C")),
-  write(0xF00450, ...hex("20 39 09 29 A0 1F 6B")),
-  write(0xF004E0, ...hex("64 02 A5 E6 C9 42 42 F0 04 A5 EC D0 05 64 E6 AD 42 0F 6B")),
-  write(0xF00500, ...hex("AD FF 28 F0 0A AD 4E 29 F0 05 AD 9D 29 D0 0D 4B 62 06")),
-  write(0xF00513, ...hex(`
-    F4 8E B0 5C ED AB 8F 90 04 5C 1A CE 8F 48 A9 89 4E 85 EA 68 18 5C 89 CE
-    8F
-  `)),
-  write(0xF00530, ...hex("A5 4C 85 EA 22 84 AC 8F 6B")),
-  write(0xF00540, ...hex("AD FF 28 F0 0A AD 4E 29 F0 05 AD 9D 29 D0 0D 4B 62 06")),
-  write(0xF00553, ...hex(`
-    F4 8E B0 5C ED AB 8F 90 04 5C 4D CF 8F 48 A9 37 4F 85 EA 68 18 5C C2 CF
-    8F
-  `)),
-  write(0xF00570, ...hex("A9 42 42 85 E6 5C 5C CE 8C")),
-  write(0xF00580, ...hex("A5 EA D0 03 AD 42 0F 85 EC 85 02 60")),
-  write(0xF00590, ...hex("20 CF 09 6B")),
-  write(0xF005A0, ...hex("20 65 09 29 C0 D0 6B")),
-  write(0xF005B0, ...hex("20 65 09 29")),
-  write(0xF005B5, ...hex("DF 6B")),
-  write(0xF005C0, ...hex("20 65 09 D0 04 5C 92 BA 8D 5C BA BA 8D")),
-  write(0xF005D0, ...hex("A5 EA D0 03 AD 42 0F 85 EC 5C 78 CD 8F")),
-  write(0xF00640, ...hex(`
-    22 48 06 F0 85 4C A8 6B E2 30 64 8A A7 82 E6 82 D0 02 E6 83 0A 26 8A C9
-    A4 F0 04 5C 5A EA 8C AA C2 30 20 80 05 5C 39 EF 8C
-  `)),
-  write(0xF00680, ...hex("48 20 90 07 F0 3B 68 29 03")),
-  write(0xF0068A, ...hex("C9 03")),
-  write(0xF0068D, ...hex("F0 26 89 01")),
-  write(0xF00692, ...hex("F0 0E AF 61 22 7E 89 02")),
-  write(0xF0069B, ...hex("D0 18 A9 89 4E 80 16 89 02")),
-  write(0xF006A5, ...hex("F0 11 AF 61 22 7E 89 01")),
-  write(0xF006AE, ...hex("D0 05 A9 37 4F 80 03 AD 42 0F 85 EA 85 EC 22 78 CD 8F 6B 68 80 F1")),
-  write(0xF006D0, ...hex("C9 37 4F F0 0A C9 89 4E F0 05 85 02 64 04 6B 85 EA 85 EC 80 F5")),
-  write(0xF00700, ...hex(`
-    22 08 07 F0 85 4C A8 6B E2 30 64 8A A7 82 E6 82 D0 02 E6 83 0A 26 8A C9
-    A4 F0 08 C9 A0 F0 04 5C 5A EA 8C AA C2 30 20 2D 07 5C 39 EF 8C A5 EC D0
-    03 AD 42 0F 85 02 60
-  `)),
-  write(0xF00740, ...hex("E0 A4")),
-  write(0xF00743, ...hex("F0 06 AD 42 0F 85 02 6B 20 80 05 6B")),
-  write(0xF00780, ...hex("E0 EC 2D 90 03 A2 9D 2D A5 26 0A A8 6B")),
-  write(0xF00790, ...hex(`
-    A5 82 C9 6C EC F0 17 C9 A8 ED F0 12 C9 F0 C4 F0 0D C9 81 C8 F0 08 C9 C7
-    C2 F0 03 C9 8F C0 60
-  `)),
-  write(0xF00800, ...hex("20 7A 09 29 FF BF 6B")),
-  write(0xF00810, ...hex("20 7A 09 89")),
-  write(0xF00815, ...hex("03 6B")),
-  write(0xF00820, ...hex("20 7A 09 89")),
-  write(0xF00825, ...hex("0C 6B")),
-  write(0xF00830, ...hex("20 7A 09 89")),
-  write(0xF00835, ...hex("08 6B")),
-  write(0xF00840, ...hex("20 E5 09 6B")),
-  write(0xF008D0, 0x20),
-  write(0xF008D2, ...hex("0A 6B")),
-  write(0xF008E0, ...hex("C9 8D 23 D0 02 64 EC 5C 43 EA 8C")),
-  write(0xF00900, ...hex(`
-    8D 16 21 85 FC AD 39 21 29 FF 03 C9 EB 03 F0 0E C9 F9 03 90 05 C9 FE 03
-    90 04 A9
-  `)),
-  write(0xF0091D, ...hex("60 A9 01")),
-  write(0xF00921, ...hex("60 20 39 09 48 A5 F2 89 0C")),
-  write(0xF0092B, ...hex("F0 0A 89 03")),
-  write(0xF00930, ...hex("F0 05 68 29 BF FF 60 68 60 A5 F2 89 0C")),
-  write(0xF0093E, ...hex("F0 1F 89 03")),
-  write(0xF00943, ...hex("F0 1D AD A7 05 C9 37 4F F0 09 A5 F2 89 01")),
-  write(0xF00952, ...hex("D0 0B 80 0C A5 F2 89 02")),
-  write(0xF0095B, ...hex("D0 02 80 03 A5 F6 60 4C 28 03 A5 F2 89 0C")),
-  write(0xF0096A, ...hex("F0 F3 89 03")),
-  write(0xF0096F, ...hex("F0 F1 A5 EC C9 37 4F F0 DE 80 D3 A5 F2 89 0C")),
-  write(0xF0097F, ...hex("F0 DE 89 03")),
-  write(0xF00984, ...hex("F0 DC A5 F6 05 FA 60 A5 F2 89 0C")),
-  write(0xF00990, ...hex("F0 CD 89 03")),
-  write(0xF00995, ...hex("F0 CB A5 4C C9 37 4F F0 B8 80 AD 48 A5 F2 89 0C")),
-  write(0xF009A6, ...hex("F0 1F 89 03")),
-  write(0xF009AB, ...hex("F0 1E AD A7 05 C9 37 4F F0 09 A5 F2 89 01")),
-  write(0xF009BA, ...hex("D0 0B 80 0D A5 F2 89 02")),
-  write(0xF009C3, ...hex("D0 02 80 04 68 14 F6 60 68 14 FA 60 48 A5 F2 89 0C")),
-  write(0xF009D5, ...hex("F0 F0 89 03")),
-  write(0xF009DA, ...hex("F0 EF A5 EC C9 37 4F F0 DB 80 D0 48 A5 F2 89 0C")),
-  write(0xF009EB, ...hex("F0 DA 89 03")),
-  write(0xF009F0, ...hex("F0 D9 A5 F6 05 FA 85 E6 68 14 F6 14 FA 14 E6 60 48 A5 F2 89 0C")),
-  write(0xF00A06, ...hex("F0 BF 89 03")),
-  write(0xF00A0B, ...hex("F0 BE A5 4C C9 37 4F F0 AA 80 9F")),
+  routine(0xF00000, 0xF00038, [
+    ["LDA", 0xFFD9], ["CMP_imm", 0x3301], ["BNE", 0xF00038],
+    ...sample(0xF4, 0xEE, readPad1),
+    ["LDA", 0xFFCD], ["CMP", 0xFFCD], ["BNE", 0xF00038],
+    ...sample(0xF8, 0xF0, readPad2),
+  ]),
+  // Bits 0/1 select Boy/Dog on pad 1, bits 2/3 on pad 2, bits 4/5 the leader.
+  routine(0xF00038, 0xF0008D, [
+    ["LDA_dp", assignment], ["TAY"], ["AND_imm", 15], ["BNE", "sync"],
+    ["LDA_long", leader], ["CMP_imm", dog], ["BEQ", "startDog"],
+    ["LDA_imm", 0x11], ["BRA", "init"], "startDog", ["LDA_imm", 0x22],
+    "init", ["STA_dp", assignment], ["TAY"],
+    "sync", ["LDA_long", leader], ["CMP_imm", dog], ["BEQ", "dog"],
+    ["CMP_imm", boy], ["BNE", "done"], ["TYA"], ["BIT_imm", 0x10], ["BNE", "done"],
+    ["BIT_imm", 5], ["BNE", "swapLeader"],
+    "swapActor", ["BIT_imm", 3], ["BEQ", "pad2"], ["EOR_imm", 3], ["BRA", "swapLeader"],
+    "pad2", ["EOR_imm", 12], ["BRA", "swapLeader"],
+    "dog", ["TYA"], ["BIT_imm", 0x20], ["BNE", "done"], ["BIT_imm", 10], ["BEQ", "swapActor"],
+    "swapLeader", ["EOR_imm", 0x30], ["STA_dp", assignment], ["TAY"], "done",
+  ]),
+  routine(0xF0008D, 0xF00129, [
+    ["LDA", 0xFFCF], ["CMP", 0xFFCF], ["BNE", "apply"],
+    ["LDA_dp", 0xE8], ["BEQ", "available"], ["BIT_imm", 2], ["BNE", "draw"],
+    "apply", ["BRL", 0xF00193], "draw", ["BRL", 0xF00129],
+    "available", ["LDA_long", unavailable], ["BIT_imm", 3], ["BNE", "draw"],
+    // 2.6 jumps directly to pad 2 here. Keep the bypassed pad 1 block intact.
+    ["BRA", "pad2"], ["NOP"], ["AND_imm", start], ["BEQ", "pad2"],
+    ["LDA", 0xEE], ["AND_imm", start], ["BNE", "pad2"],
+    ["TYA"], ["BIT_imm", 3], ["BEQ", "join1"], ["BIT_imm", 12], ["BEQ", "pad2"],
+    ["AND_imm", 0xFFCC], ["STA_dp", assignment], ["AND_imm", 12], ["ASL"], ["ASL"],
+    ["ORA_dp", assignment], ["STA_dp", assignment], ["TAY"], ["BRA", "pad2"],
+    "join1", ["AND_imm", 12], ["LSR"], ["LSR"], ["EOR_imm", 3],
+    ["ORA_dp", assignment], ["STA_dp", assignment], ["TAY"],
+    "pad2", ["LDA", 0xFFD1], ["CMP", 0xFFD1], ["BNE", "done"],
+    ["LDA", 0xF8], ["AND_imm", start], ["BEQ", "done"],
+    ["LDA", 0xF0], ["AND_imm", start], ["BNE", "done"],
+    ["TYA"], ["BIT_imm", 12], ["BEQ", "join2"], ["BIT_imm", 3], ["BEQ", "done"],
+    ["AND_imm", 0xFFC3], ["STA_dp", assignment], ["AND_imm", 3],
+    ["ASL"], ["ASL"], ["ASL"], ["ASL"], ["ORA_dp", assignment],
+    ["STA_dp", assignment], ["TAY"], ["BRA", "done"],
+    "join2", ["AND_imm", 3], ["ASL"], ["ASL"], ["EOR_imm", 12],
+    ["ORA_dp", assignment], ["STA_dp", assignment], ["TAY"], "done",
+  ]),
+  indicator(0xF00129, 2, 0x051D, 0x0B40, 1, 4, 0x2BEB, 0x2BF9),
+  indicator(0xF0015E, 1, 0x0561, 0x0B49, 2, 8, 0x6BEB, 0x2BFC),
+  routine(0xF00193, 0xF00244, [
+    ["TYA"], ["BIT_imm", 3], ["BEQ", "solo"], ["BIT_imm", 12], ["BEQ", "solo"],
+    ["LDA_imm", 0xDFBF], ["BRA", "mask"], "solo", ["LDA_imm", 0xDFFF], "mask", ["STA_dp", 0xFC],
+    // Route Boy first. Dog's held buttons replace the temporary mask.
+    ["TYA"], ["BIT_imm", 1], ["BEQ", "boy2"],
+    ["LDA_dp", 0xF6], ["AND_dp", 0xFC], ["STA", boyPressed], ["LDA_dp", 0xF4], ["BRA", "boyInput"],
+    "boy2", ["BIT_imm", 4], ["BEQ", "noBoy"],
+    ["LDA_dp", 0xFA], ["AND_dp", 0xFC], ["STA", boyPressed], ["LDA_dp", 0xF8],
+    "boyInput", ["AND_dp", 0xFC], ["STA", boyHeld], ["LDA_imm", 0], ["BRA", "boyMode"],
+    "noBoy", ["STZ", boyPressed], ["STZ", boyHeld], ["LDA_imm", 0xFFFF],
+    "boyMode", ["STA_long", 0x7E4FCF],
+    ["TYA"], ["BIT_imm", 2], ["BEQ", "dog2"],
+    ["LDA_dp", 0xF6], ["AND_dp", 0xFC], ["STA_dp", dogPressed], ["LDA_dp", 0xF4], ["BRA", "dogInput"],
+    "dog2", ["BIT_imm", 8], ["BEQ", "noDog"],
+    ["LDA_dp", 0xFA], ["AND_dp", 0xFC], ["STA_dp", dogPressed], ["LDA_dp", 0xF8],
+    "dogInput", ["AND_dp", 0xFC], ["STA_dp", dogHeld], ["LDA_imm", 0], ["BRA", "dogMode"],
+    "noDog", ["STZ_dp", dogPressed], ["STZ_dp", dogHeld], ["LDA_imm", 0xFFFF],
+    "dogMode", ["STA_long", 0x7E4F21],
+    // Select from either pad takes priority over the Boy's other held buttons.
+    ["LDA_dp", 0xF8], ["ORA_dp", 0xF4], ["AND_imm", select], ["BNE", "select"],
+    ["ORA", boyHeld], "select", ["STA", boyHeld],
+    ["TYA"], ["BIT_imm", 0x10], ["BEQ", "checkDog"], ["LDA_imm", boy], ["BRA", "save"],
+    "checkDog", ["BIT_imm", 0x20], ["BEQ", "finish"], ["LDA_imm", dog], "save", ["STA_long", leader],
+    "finish", ["LDA_imm", 1], ["STA_dp", 0xE8], ["LDA", 0xFFD9], ["CMP_imm", 0x3301],
+    ["BNE", "stop"], ["RTL"], "stop", ["STP"],
+  ]),
+  line(0xF00244, 5, "EtRnX"),
+  routine(0xF00249, 0xF0024A, [["RTS"]]),
+  routine(0xF00900, 0xF00922, [
+    ["STA", 0x2116], ["STA_dp", 0xFC], ["LDA", 0x2139], ["AND_imm", 0x03FF],
+    ["CMP_imm", 0x03EB], ["BEQ", "allow"], ["CMP_imm", 0x03F9], ["BCC", "deny"],
+    ["CMP_imm", 0x03FE], ["BCC", "allow"],
+    "deny", ["LDA_imm", 0], ["RTS"], "allow", ["LDA_imm", 1], ["RTS"],
+  ]),
 ]

@@ -40,9 +40,10 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Change healing | [Healing amount and split](../baserom/combat/healing.ts) |
 | Change character stats | [Characters](../baserom/combat/characters.ts) and [stat curves](../baserom/progression/stats.ts) |
 | Edit text boxes | [Window call sites](../baserom/dialogue/sites.ts), [window presets and styles](../baserom/dialogue/windows.ts) |
+| Trace controller ownership | [Polling and assignment](../baserom/controls/multiplayer.ts), [menu input](../baserom/controls/menu-input.ts), [event actors](../baserom/controls/actor-selection.ts) and [RAM mappings](mappings.md#multiplayer-input) |
 | Edit controller inputs | [Button translation](../baserom/controls/buttons.ts), [ring shortcuts](../baserom/controls/rings.ts) and [prompts](../baserom/menu/prompts.ts) |
 | Move map triggers | [Pyramid, Market and White Castle](../baserom/maps/) |
-| Change charge behavior | [Bazooka](../baserom/controls/charge.ts), [running](../baserom/controls/running.ts) and [control helpers](../baserom/controls/multiplayer.ts) |
+| Change charge behavior | [Bazooka](../baserom/controls/charge.ts), [running](../baserom/controls/running.ts) and [stamina](../baserom/controls/stamina.ts) |
 | Change Dog form switching or rewards | [L-button handler](../baserom/dog/form.ts), [sniff dispatcher](../baserom/dog/sniff.ts), [growth](../baserom/dog/growth.ts) |
 | Trace Player 3 | [Record reads](../baserom/reflection/record-reads.ts), [Hooks](../baserom/engine/hooks.ts), [reflection routines](../baserom/reflection/actors.ts), [symbols](../baserom/symbols.ts) |
 | Adjust Pyramid logic | [Doors and timeline resets](../baserom/pyramid/doors.ts), [stairs, SELECT and water jump](../baserom/pyramid/transitions.ts) |

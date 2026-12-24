@@ -180,6 +180,40 @@ The [tile source](../baserom/graphics/tiles.ts) stores 16 rows of 16 hexadecimal
 | `$16CF` | `$EE446D` | `$FE4100` |
 | `$16BD` | `$EE4437` | `$FE4200` |
 
+## Multiplayer input
+
+Start at the [system hook](../baserom/engine/system.ts) at `$C0847A`. It calls [polling and assignment](../baserom/controls/multiplayer.ts) at `$F00000`. The two sampling calls at `$F00250` and `$F00255` use [button translation](../baserom/controls/buttons.ts). The Boy path handles overlapping Start presses from controller 3 before the shared code calculates button edges. See the [2.6 assembly notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14161-L14169).
+
+| Word | Pad 1 | Pad 2 |
+| --- | --- | --- |
+| Previous held buttons | `$EE` | `$F0` |
+| Current held buttons | `$F4` | `$F8` |
+| Pressed buttons | `$F6` | `$FA` |
+| Boy / Dog masks in `$F2` | `$01` / `$02` | `$04` / `$08` |
+
+The leader bits in `$F2` are `$10` for Boy and `$20` for Dog. For example, `$19` means pad 1 controls Boy, pad 2 controls Dog and Boy leads. The two [unavailability flags](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L896-L897) gate assignment and HUD updates. At `$F000AD`, 2.6 branches straight to the pad 2 check at `$F000E6`. The intervening instructions remain in the build. The inherited [title checks](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14026-L14098) compare each word to itself.
+
+The HUD helper at `$F00900` saves the VRAM address in `$FC` and accepts tile IDs `$3EB` and `$3F9–$3FD`. At `$F00193`, the code reuses `$FC` for a button mask. Boy's held and pressed words go to `$0EC6` and `$0104` before Dog's held and pressed words go to `$FC` and `$FE`. A mode word of `$FFFF` means no pad is assigned. The mode addresses are `$4FCF` for Boy and `$4F21` for Dog.
+
+### Menu input
+
+[Menu readers](../baserom/controls/menu-input.ts) share the same ownership checks. The consume routines clear the requested bits using TRB. The [routing tests](../test/controls.test.ts) execute the read instructions with distinct simulated button words.
+
+| Selector | Read | Consume |
+| --- | --- | --- |
+| Menu actor at `$05A7` | `$F00939` | `$F009A0` |
+| Event actor at `$EC` | `$F00965` | `$F009CF` |
+| Combined pads | `$F0097A` | `$F009E5` |
+| Script actor at `$4C` | `$F0098B` | `$F00A00` |
+
+The pad 2 read exit jumps to `$F00328`. When `$32F0` is nonzero it reads pad 1 instead. The consume path still clears pad 2. Trace writes to `$32F0` before assigning a gameplay meaning to this override. See the [original selector](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14188-L14205).
+
+### Event actor selection
+
+[Actor selection](../baserom/controls/actor-selection.ts) keeps a pending actor at `$EA` and a current actor at `$EC`. Both resolvers fall back to the leader at `$0F42` when their source is zero. The [script dumper](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L469-L485) identifies operand `$52` as the controlled character and `$50` as Boy. The engine shifts the byte left once, so the reader at `$F00640` tests `$A4` and the one at `$F00700` also accepts `$A0`.
+
+The [exception check](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14305-L14332) at `$F00790` forces the leader for six low words of the script pointer at `$82` — `$EC6C`, `$EDA8`, `$C4F0`, `$C881`, `$C2C7` and `$C08F`. Capture the bank at `$84` and the calling event before labeling these as specific scenes.
+
 ## Equipment and combat
 
 Start with [equipment.ts](../baserom/combat/equipment.ts) to change a value. All addresses below are US HiROM CPU addresses. The [ROM-backed tests](../test/engine.test.ts) follow the original pointers and compare the names with the editable rows.

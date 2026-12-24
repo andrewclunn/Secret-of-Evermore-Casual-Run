@@ -3,6 +3,16 @@ import { little, write } from "./patch.ts"
 // 65816 subset used by the recovered routines. Immediates default to 16 bits. Use _imm8 when M is set.
 // Suffixes select direct page, long, indexed, indirect or immediate addressing.
 const modes = {
+  CMP_imm8: [0xC9, 1],
+  AND_dp: [0x25, 1],
+  ORA_dp: [0x05, 1],
+  STZ_dp: [0x64, 1],
+  TRB_dp: [0x14, 1],
+  ROL_dp: [0x26, 1],
+  STP: [0xDB, 0],
+  PHK: [0x4B, 0],
+  PER: [0x62, 2],
+  BRL: [0x82, 2],
   LDX_dp: [0xA6, 1],
   CMP_longX: [0xDF, 3],
   ORA_longX: [0x1F, 3],
@@ -125,9 +135,10 @@ export function op(address: number, name: keyof typeof modes, operand?: number) 
   const [opcode, width] = modes[name]
   if ((width === 0) !== (operand === undefined)) throw Error("Invalid operand for " + name)
   if (operand === undefined) return write(address, opcode)
-  if (branches.has(name) || name === "JSR") {
+  if (branches.has(name) || name === "JSR" || name === "BRL" || name === "PER") {
     if ((address >>> 16) !== (operand >>> 16)) throw Error("Cross-bank " + name)
     if (name === "JSR") operand &= 0xffff
+    else if (width === 2) operand = (operand - address - 3) & 0xFFFF
     else {
       const delta = operand - address - 2
       if (delta < -128 || delta > 127) throw Error("Branch out of range at " + address.toString(16))

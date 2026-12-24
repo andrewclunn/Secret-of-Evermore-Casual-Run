@@ -7,8 +7,10 @@ import combatHealing from "./combat/healing.ts"
 import combatLoot from "./combat/loot.ts"
 import combatRemains from "./combat/remains.ts"
 import combatWeaponActions from "./combat/weapon-actions.ts"
+import controlsActorSelection from "./controls/actor-selection.ts"
 import controlsButtons from "./controls/buttons.ts"
 import controlsCharge from "./controls/charge.ts"
+import controlsMenuInput from "./controls/menu-input.ts"
 import controlsMultiplayer from "./controls/multiplayer.ts"
 import controlsRings from "./controls/rings.ts"
 import controlsRunning from "./controls/running.ts"
@@ -93,8 +95,10 @@ export default function modules(base: Buffer): Module[] {
     { name: "combat/loot", patches: combatLoot },
     { name: "combat/remains", patches: combatRemains },
     { name: "combat/weapon-actions", patches: combatWeaponActions },
+    { name: "controls/actor-selection", patches: controlsActorSelection },
     { name: "controls/buttons", patches: controlsButtons },
     { name: "controls/charge", patches: controlsCharge },
+    { name: "controls/menu-input", patches: controlsMenuInput },
     { name: "controls/multiplayer", patches: controlsMultiplayer },
     { name: "controls/rings", patches: controlsRings },
     { name: "controls/running", patches: controlsRunning },
