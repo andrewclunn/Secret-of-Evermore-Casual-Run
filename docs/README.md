@@ -1,0 +1,60 @@
+# Building and editing Casual Run
+
+Start in [baserom/index.ts](../baserom/index.ts). It lists every active module. Each module supplies writes to the linker. The build reads a clean cartridge image, copies it into a zero-filled 4 MiB buffer, applies the writes in address order and updates the HiROM checksum. The IPS and legacy ASM are never build inputs.
+
+This follows the feature folders and TypeScript workflow of [Gaia and Time](https://github.com/Azarem/gaia-iog-baserom/tree/drew/gaia-and-time). Evermore has its own event VM, text format and memory map. The project uses a small Evermore-specific linker and instruction encoder. There is no Gaia Core dependency or full-game extraction step.
+
+## Reproduce 2.6
+
+Use Node.js 24 or newer. Save your unheadered USA dump as `base.sfc` in the repository root, or append `-- "path/to/clean.sfc"` to either npm build command.
+
+```sh
+npm run rebuild
+npm run verify
+```
+
+| Image | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Clean USA | 3,145,728 | `17c864a76d498feb6479eee8e7d6807b951c66225033228622bb66754baab1db` |
+| Approved 2.6 | 4,194,304 | `4efb07eb3fd2a4d11bd31a6b05367d5bbdd65ddf145a14603c9752687569c447` |
+
+`npm run build` is an alias for `rebuild`. Each rebuild replaces the local `.sfc`, `.ips` and `.tsv` under `artifacts/Secret_of_Evermore_Casual_Run_v2.6` with the corresponding extension. The TSV lists CPU address, file offset, decimal length and module. Keep ROMs and external audio assets local. Distribute only the patch.
+
+`verify` compares the rebuilt ROM hash and every IPS byte with the release. It should fail after an intentional gameplay change. Use `npm test` for ROM-free checks. Install development tools with `npm ci` before running `npm run type-check`. For an independent historical build use `python Build/build.py base.sfc Secret_of_Evermore_Casual_Run_reference.sfc`.
+
+## Find the source
+
+| Task | Start here |
+| --- | --- |
+| Change charge behavior | [Running](../baserom/controls/running.ts) and [control helpers](../baserom/controls/multiplayer.ts) |
+| Change Dog form switching or rewards | [L-button handler](../baserom/dog/form.ts), [sniff dispatcher](../baserom/dog/sniff.ts), [growth](../baserom/dog/growth.ts) |
+| Trace Player 3 | [Hooks](../baserom/engine/hooks.ts), [reflection routines](../baserom/reflection/actors.ts), [symbols](../baserom/symbols.ts) |
+| Adjust Pyramid logic | [Doors and timeline resets](../baserom/pyramid/doors.ts), [stairs, SELECT and water jump](../baserom/pyramid/transitions.ts) |
+| Change a speaker or scene | [Blimp](../baserom/events/blimp.ts), [arena interruption](../baserom/events/arena.ts) |
+| Edit words or redirects | [Dialogue banks](../baserom/dialogue/), [pointer table](../baserom/dialogue/pointers.ts), [menu descriptions](../baserom/menu/descriptions.ts) |
+| Trace reused cartridge data | [Six relocations](../baserom/maps/relocations.ts) read directly from the clean input |
+| Investigate raw data | [Expansion](../baserom/expansion/), [events](../baserom/events/), [engine](../baserom/engine/) and the [address-ordered 2.6 notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm) |
+
+For an emulator address, find the TSV row whose CPU range contains it. For example, the panel restore routine at `$FCEB70` is at file offset `$3CEB70`. Search for `0xFCEB70` in TypeScript or `$FCEB70` in the legacy notes. The TSV covers module writes, excluding the generated checksum. Gaps can hold native code, implicit zero operands or padding. A gap alone does not establish free space.
+
+## Make an edit
+
+**Dialogue.** Search for the spoken phrase. In [bank F1](../baserom/dialogue/bank-F1.ts), changing “Found a trade good.” to “Found a trade item.” preserves all 19 bytes.
+
+```ts
+line(0xF16800, 19, "Found a trade item."),
+```
+
+Each string describes a fixed byte span. One line can include multiple pages or just part of a sentence. Preserve control bytes such as `\x86` and character substitutions. Use ASCII for new prose. The length check catches accidental size changes. For longer text, find a verified allocation, include the appropriate terminator and repoint every caller. The builder does not wrap, compress or relocate text automatically. Display ID `0x001B` is a byte offset into the table at `$D1D000`. The [text encoder](../src/text.ts) stores uncompressed lower-half targets. Compressed native text uses bit 23 and remains separate.
+
+**Events.** The [event helpers](../src/event.ts) pack addresses from upper half-banks starting at `$D28000`. For example, `call(0xFCEB70)` emits `29 70 6B 15`. In the Pyramid, each door row ties the release trigger to a saved flag, panel and initializer. Both map entry and timeline reset consume the same rows. The transition module computes branch lengths and separates pre-reunion logic from the original path. The inner scripts still contain VM bytes.
+
+**65816 code.** The [instruction subset](../src/cpu.ts) encodes explicit addressing modes. For example, `op(0xF00B83, "CMP_imm", cap)` emits a 16-bit immediate comparison. Relative branches accept a CPU target and check displacement. Addresses stay fixed. Changing instruction lengths requires reviewing following addresses, branch targets, register widths and other callers. The linker checks collisions and bounds but cannot verify runtime CPU state.
+
+**New module.** Export an array of patches, import it in the manifest and add a named entry. Move any existing writes out of the old module first. Use [write, hex, repeat and line](../src/patch.ts) for raw data. Run the tests, rebuild and inspect the TSV. For behavior changes, playtest the affected paths before updating any release baseline.
+
+## Porting limits
+
+The [ROM profile and linker](../src/rom.ts) assume a headerless USA HiROM. File offsets equal canonical CPU addresses minus `$C00000`. Banks `$C0–$EF` come from the cartridge and `$F0–$FF` are expansion space. Hardware, WRAM, SRAM, mirrored addresses and packed pointers follow other rules. The checksum occupies `$C0FFDC–$C0FFDF`.
+
+For another revision, compare the original bytes at each hook, re-map native routines and tables, check copied ranges and confirm the event and text encodings. Changing the input hash alone is unsafe. Shared hooks and fixed addresses also mean that removing a module can leave dangling calls. Undecoded data stays in bank files until its purpose is established. The original ASM retains detailed native references and historical commentary. Future edits belong in TypeScript.

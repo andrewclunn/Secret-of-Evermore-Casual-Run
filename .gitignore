@@ -16,3 +16,8 @@ __pycache__/
 !Build/ShadowPrototype/*.py
 !Build/VisualPrototype/*.py
 !Build/GrowthPrototype/*.py
+
+!/baserom/
+!/src/
+!/test/
+!/docs/
