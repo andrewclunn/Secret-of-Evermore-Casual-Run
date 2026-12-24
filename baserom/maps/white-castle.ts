@@ -1,3 +1,4 @@
+import { recordCount } from "./data/white-castle-records.ts"
 import { rows } from "./data/white-castle-rows.ts"
 import { encodeGrid, mapRecord, type MapGrid, type Trigger } from "../../src/maps.ts"
 
@@ -40,7 +41,7 @@ export const grid: MapGrid = {
   originX: 0, originY: 0,
   width: 128, height: 70,
   address: 0xFF31AB, end: 0xFF77B0,
-  rows, tiles: 336, // inherited mode-3 resource at $FF77B3
+  rows, tiles: recordCount,
 }
 
 const triggers = mapRecord(0x73, 0xFF3000,

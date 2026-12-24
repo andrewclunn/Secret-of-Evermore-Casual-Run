@@ -1,31 +1,24 @@
+import { call, skip, end, nop } from "../../src/event.ts"
 import { write, hex, repeat } from "../../src/patch.ts"
+
+function inlineWindow(site: number, opcode: 0x44 | 0x47, x: number, y: number, width: number, height: number) {
+  return [write(site, opcode, 0, x, y, width, height, end, ...nop(3))]
+}
 
 export default [
   write(0xD28E25, ...hex("00 15 32")),
-  write(0xD29E18, 0x47),
-  write(0xD29E1A, ...hex("06 15")),
-  write(0xD29E1D, 0x06),
-  write(0xD29E1F, ...hex("4D 4D 4D 44 00 0A 0A 14 08 00 4D 4D 4D 47 00 04")),
-  write(0xD29E30, ...hex("18 06 00 4D 4D 4D 44 00 02 02 14 08")),
-  write(0xD29E3D, ...hex("4D 4D 4D 08")),
-  write(0xD29E4E, 0x08),
-  write(0xD29E55, 0x08),
-  write(0xD29E5C, 0x08),
-  write(0xD2A461, ...hex("29 00 80 13 00")),
-  write(0xD2A538, ...hex("29 53 80 13 00")),
-  write(0xD2A5C6, ...hex("29 00 90 0F 00")),
-  ...repeat(0xD2A5F6, 7, 46, 0x39),
-  write(0xD2AA3A, ...hex("29 00 F3 12 04 45 01")),
-  write(0xD2B154, ...hex("29 00 92 0F 00")),
-  write(0xD2BF8C, 0x03),
-  write(0xD2C1EE, 0x03),
-  write(0xD2C215, 0x03),
-  write(0xD2C255, 0x08),
-  write(0xD2C25A, 0x03),
-  write(0xD2C27B, 0x08),
-  write(0xD2C280, 0x03),
-  write(0xD2C2B1, 0x03),
-  write(0xD2C2C1, 0x03),
+  // Four inline windows, each followed by a return and three unused bytes.
+  ...inlineWindow(0xD29E18, 0x47, 6, 21, 20, 6),
+  ...inlineWindow(0xD29E22, 0x44, 10, 10, 20, 8),
+  ...inlineWindow(0xD29E2C, 0x47, 4, 10, 24, 6),
+  ...inlineWindow(0xD29E36, 0x44, 2, 2, 20, 8),
+  ...repeat(0xD29E40, 5, 7, 8), // height
+  write(0xD2A461, ...call(0xF98000), end),
+  write(0xD2A538, ...call(0xF98053), end),
+  write(0xD2A5C6, ...call(0xF19000), end),
+  ...repeat(0xD2A5F6, 7, 46, call(0xF79E39)[1]), // only the low byte changes
+  write(0xD2AA3A, ...call(0xF7F300), ...skip(0x0145)),
+  write(0xD2B154, ...call(0xF19200), end),
   write(0xD2C3C8, ...hex("6C 07")),
   write(0xD2C3CD, ...hex("08 07")),
   write(0xD2C3D2, ...hex("6C 07")),
@@ -34,29 +27,6 @@ export default [
   write(0xD2C4B1, ...hex("80 70")),
   write(0xD2C697, ...hex("58 02")),
   write(0xD2C6B7, ...hex("58 02")),
-  write(0xD2C7B0, 0x03),
-  write(0xD2C7B3, 0x03),
-  write(0xD2C7CB, 0x03),
-  write(0xD2CB2B, 0x03),
-  write(0xD2CB4F, 0x03),
-  write(0xD2CB6D, 0x03),
-  write(0xD2CB8B, 0x03),
-  write(0xD2CBA9, 0x03),
-  ...repeat(0xD2CD8A, 6, 7, 0x03),
-  write(0xD2E4EC, ...hex("A3 02 4D 4D 4D 4D")),
-  write(0xD2E589, ...hex("A3 02 4D 4D 4D 4D")),
-  write(0xD2E5D6, ...hex("A3 0C 4D 4D 4D 4D")),
-  write(0xD2E630, ...hex("A3 02 4D 4D 4D 4D")),
-  write(0xD2E84F, ...hex("A3 18 4D 4D 4D 4D")),
-  write(0xD2E89D, ...hex("A3 18 4D 4D 4D 4D")),
-  write(0xD2E8DB, ...hex("A3 18 4D 4D 4D 4D")),
-  write(0xD2EA0B, ...hex("A3 04 4D 4D 4D 4D")),
-  write(0xD2EAA5, ...hex("A3 04 4D 4D 4D 4D")),
-  write(0xD2EE61, ...hex("A3 0C 4D 4D 4D 4D")),
-  write(0xD2EE72, ...hex("A3 0E 4D 4D 4D 4D")),
-  write(0xD2EEB1, ...hex("A3 0D 4D 4D 4D 4D")),
-  write(0xD2EEEA, ...hex("A3 0F 4D 4D 4D 4D")),
-  write(0xD2EF8F, ...hex("A3 18 4D 4D 4D 4D")),
   write(0xD2EF99, ...hex(`
     A7 10 74 D0 1B D3 01 D5 01 04 34 6E D0 14 48 A7 4A 5C B0 B6 A7 1E 5C B1
     B6 A7 1C 5C B2 B6 2E D0 2E B2 A3 18 51 49 05 55 77 D0 A3 18 51 4C 05 55

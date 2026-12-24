@@ -24,7 +24,7 @@ The [grid encoder](../src/maps.ts) stores a row-major array of **record IDs**. T
 | --- | --- | --- | --- | --- |
 | [Market](../baserom/maps/data/market-rows.ts) | 5, 3 | 48 × 76 | `$FC0452` | [1,807 triples](../baserom/maps/data/market-records.ts) from `$FC20DA` |
 | [Pyramid](../baserom/maps/data/pyramid-rows.ts) | 6, 13 | 120 × 73 | `$F014BF` | [1,074 triples](../baserom/maps/data/pyramid-records.ts) from `$F05937` |
-| [White Castle](../baserom/maps/data/white-castle-rows.ts) | 0, 0 | 128 × 70 | `$FF31B0` | 336 records in the inherited mode-3 block at `$FF77B3` |
+| [White Castle](../baserom/maps/data/white-castle-rows.ts) | 0, 0 | 128 × 70 | `$FF31B0` | 336 [editable records](../baserom/maps/data/white-castle-records.ts) in the mode-3 block at `$FF77B3` |
 
 **How to check the layout in a debugger**
 
@@ -34,6 +34,22 @@ The [grid encoder](../src/maps.ts) stores a row-major array of **record IDs**. T
 4. At `$CFAC83–$CFAD09`, the game selects the action or step list, shifts the probe coordinates right four bits and adds the header origin. Comparisons reject coordinates below the minimum or at/above the maximum. Action checks move the probe forward first. Supply the **probed cell** to the [inspector](../src/inspect-map.ts).
 
 Run `npm run map -- pyramid 25 61` without a ROM. In 2.6 this gives cell `$F04E21`, record 729 at `$F06A4D`, and step trigger `$0D98` at adjusted coordinates (31, 74). Another cell shares that record. Change the ID in one row to affect a single cell, or edit the record to affect all its uses. The inspector reports the sharing count. It does not simulate collision or game state.
+
+### White Castle compression
+
+Run `npm run map -- white-castle 104 9 base.sfc` with a clean unheadered US ROM. In 2.6, cell `$FF3B80` uses record 87 at `$7F48B8`. Its words are `$2C2E $2904 $8D4A`. Two cells share that record. The step trigger is `$149A`. Omit the ROM path to see the cell, sharing count and triggers alone.
+
+To change both cells, add `[87, [0x2C2E, 0x2904, 0x8D4A]],` to [changes](../baserom/maps/data/white-castle-records.ts) and edit the desired word. To change just one cell to another existing record, edit its ID in [the grid](../baserom/maps/data/white-castle-rows.ts). The meaning of each bit remains open.
+
+| Location | How to read it |
+| --- | --- |
+| `$DCFAD3 → $FF77B3` | The [relocation](../baserom/maps/relocations.ts) preserves the original slot. Header `83 04 03 E0 07` gives 1,155 bytes after the length, mode 3 and 2,016 decoded bytes. The next byte outside the slot is at `$FF7C38`. |
+| `$CC98C9–$CC9A45` | The [decoder](../src/mode3.ts) reads most significant bit first. A one introduces an eight-bit literal. A zero introduces a one-based 12-bit dictionary position and a four-bit length minus two. Position zero ends the stream. The 4 KiB dictionary starts at `$7FA000` and permits overlapping copies. |
+| `$7F4600–$7F507F` | 336 expanded records occupy eight bytes each. The three stored words precede a zero word. |
+
+The decoder stops at the declared output length because the trailing zero code can extend past the packed slot. Unchanged records retain the original stream. For edits the encoder chooses the least costly sequence of literals and copies, reserves a full terminator and pads the remaining space. It rejects overflow. Encoding is limited to blocks that fit in one dictionary.
+
+The [resource tests](../test/resources.test.ts) include an independent comparison with all 10,842 bytes of [Market records](../baserom/maps/data/market-records.ts) decoded from `$DFBA22`. Set the environment variable `SOE_ROM` to the clean US ROM path before running `npm test` to include that check and a White Castle edit. See the [ROM access helpers](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/rom.h#L53-L84) for cartridge addressing. The compression details above come from the US loader.
 
 ## Events
 
@@ -60,6 +76,17 @@ The [dialogue banks](../baserom/dialogue/) pair each converted pointer with its 
 
 The [global pointer base](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2818-L2820) is `$D2990B`. The 23 entries for script IDs `$02–$18` point to ten-byte scripts beginning at `$F7E900`. Their packed targets retain the bank bit for the canonical address. For example, `00 E9 32` decodes relative to `$928000` to give `$F7E900`. The separate [F7 stride table](../baserom/expansion/stride-F7.ts) is outside this lookup path.
 
+### Choosing a preset for one conversation
+
+[Window call sites](../baserom/dialogue/sites.ts) group addresses by bank and preset. Both helpers take the opcode address. Move a site between presets within the same helper to change only that occurrence. Editing [the preset itself](../baserom/dialogue/windows.ts) changes every caller.
+
+| Site | Encoding |
+| --- | --- |
+| `select(box.upper, 0xD49C93)` | Keeps the existing [global call](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2376-L2394) at `$D49C93` and writes ID `$03` at `$D49C94`. |
+| `replaceInline(box.lower, 0xD48039)` | Replaces a [six-byte box command](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1775-L1799) with `A3 04` and four `4D` no-ops. The next instruction stays at `$D4803F`. |
+| [Bank DB](../baserom/events/bank-DB.ts) at `$DBBD5F` | Opens the borderless window, [displays and clears](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1826-L1852) text ID `$21FF` and retains the original padding. |
+| [Bank D4](../baserom/events/bank-D4.ts) at `$D4E72D` | [Direct call](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1521-L1539) to `$F69600`. Passing `"canonical"` to `call` retains the high bank bit in `00 16 32`. The default mirror encoding gives `00 16 12`. |
+
 ## Experience
 
 The two [level curves](../baserom/progression/experience.ts) are mapped from the 2.6 ROM itself. At CPU `$CF80E3` and `$CF816B`, look for `AF D3 8B 8C` and `AF FF 8C 8C`. They read the first nonzero thresholds into the Boy and Dog progression paths. Indexed reads at `$CF833D` and `$CF8522` use `$CC8BD0` and `$CC8CFC`. Each table holds 99 little-endian 24-bit totals, including zero for level 1. The [runtime notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L55-L63) identify the Dog's next threshold at `$4FCB`.
@@ -77,8 +104,7 @@ The two [level curves](../baserom/progression/experience.ts) are mapped from the
 | Range or module | Known boundary | Next evidence to collect |
 | --- | --- | --- |
 | [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | 2,391 nonzero entries on a three-byte stride. The range aligns with display IDs, including `$04EF` for Podunk. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
-| [White Castle](../baserom/maps/white-castle.ts) | The 128 × 70 grid is decoded. The second resource remains compressed. | Trace mode 3 at `$CC98C9` and compare the expanded bytes at `$7F4600` before editing individual records. See the [ROM access helpers](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/rom.h#L53-L84). |
-| [Pyramid and Market records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
+| [Pyramid, Market and White Castle records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
 | [Timeline routines](../baserom/events/timeline.ts) | The order and widths of the writes are known. | Identify callers of the two initialization bodies and confirm the remaining [flag labels](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L824-L1065). |
 | [Event banks D2–DB](../baserom/events/) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
 

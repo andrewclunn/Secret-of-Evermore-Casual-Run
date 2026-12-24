@@ -31,7 +31,7 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Edit level thresholds | [Boy, Dog and alchemy progression](../baserom/progression/experience.ts) |
 | Inspect or edit a map cell | [Grid lookup and editing example](mappings.md#grids) |
 | Change enemy rewards or stats | [Characters](../baserom/combat/characters.ts) and [stat curves](../baserom/progression/stats.ts) |
-| Edit text boxes | [Window presets and styles](../baserom/dialogue/windows.ts) |
+| Edit text boxes | [Window call sites](../baserom/dialogue/sites.ts), [window presets and styles](../baserom/dialogue/windows.ts) |
 | Edit controller inputs | [Button translation](../baserom/controls/buttons.ts) |
 | Move map triggers | [Pyramid, Market and White Castle](../baserom/maps/) |
 | Change charge behavior | [Running](../baserom/controls/running.ts) and [control helpers](../baserom/controls/multiplayer.ts) |
@@ -47,7 +47,7 @@ For an emulator address, find the TSV row whose CPU range contains it. For examp
 
 ## Make an edit
 
-**Map lookup.** Run `npm run map -- pyramid 25 61` to inspect a local X/Y cell without a cartridge dump. Map names are `pyramid`, `market` and `white-castle`. The [mapping guide](mappings.md#grids) explains record sharing and trigger offsets.
+**Map lookup.** Run `npm run map -- pyramid 25 61` to inspect a local X/Y cell without a cartridge dump. Append the clean ROM path for [compressed White Castle records](mappings.md#white-castle-compression). Map names are `pyramid`, `market` and `white-castle`. The [mapping guide](mappings.md#grids) explains record sharing and trigger offsets.
 
 **Dialogue.** Search for the spoken phrase. In [bank F1](../baserom/dialogue/bank-F1.ts), changing “Found a trade good.” to “Found a trade item.” preserves all 19 bytes.
 

@@ -7,7 +7,11 @@ export function pointer(cpu: number) {
   return little(((cpu >>> 16) - 0xd2) * 0x8000 + (cpu & 0x7fff), 3)
 }
 
-export const call = (cpu: number) => [0x29, ...pointer(cpu)]
+export function call(cpu: number, bank: "mirror" | "canonical" = "mirror") {
+  const target = pointer(cpu)
+  if (bank === "canonical") target[2] |= 0x20
+  return [0x29, ...target]
+}
 export const skip = (bytes: number) => [0x04, ...little(bytes)]
 export const setFlag = (id: number, value: boolean) => [0x0c, ...little(id), value ? 0xb1 : 0xb0]
 export const ifClear = (id: number, distance: number) => [0x09, 0x85, ...little(id), ...little(distance)]
@@ -33,3 +37,7 @@ export const setByte = (ram: number, value: number) => [0x14, ...little(ram - 0x
 export const setWord = (ram: number, value: number) => [0x18, ...little(ram - 0x2258), small(value)]
 export const byteEquals = (ram: number, value: number) =>
   [0x07, ...little(ram - 0x2258), 0x29, small(value) & 0x7F, 0xA2]
+
+export const showText = (displayId: number) => [0x51, ...little(displayId)]
+export const clearText = 0x55
+export const nop = (count: number): number[] => Array(count).fill(0x4D)

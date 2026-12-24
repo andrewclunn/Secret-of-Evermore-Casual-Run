@@ -18,6 +18,7 @@ import dialogueBankFB from "./dialogue/bank-FB.ts"
 import dialogueBankFD from "./dialogue/bank-FD.ts"
 import dialogueBankFE from "./dialogue/bank-FE.ts"
 import dialogueBankFF from "./dialogue/bank-FF.ts"
+import dialogueSites from "./dialogue/sites.ts"
 import dialogueWindowHandler from "./dialogue/window-handler.ts"
 import dialogueWindows from "./dialogue/windows.ts"
 import dogForm from "./dog/form.ts"
@@ -85,6 +86,7 @@ export default function modules(base: Buffer): Module[] {
     { name: "dialogue/bank-FD", patches: dialogueBankFD },
     { name: "dialogue/bank-FE", patches: dialogueBankFE },
     { name: "dialogue/bank-FF", patches: dialogueBankFF },
+    { name: "dialogue/sites", patches: dialogueSites },
     { name: "dialogue/window-handler", patches: dialogueWindowHandler },
     { name: "dialogue/windows", patches: dialogueWindows },
     { name: "dog/form", patches: dogForm },

@@ -1,3 +1,4 @@
+import { packSmall } from "../src/mode3.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import modules from "../baserom/index.ts"
@@ -9,6 +10,7 @@ import { table, textPointer } from "../src/text.ts"
 
 test("all modules link without collisions and relocations use the original base", () => {
   const base = Buffer.alloc(usa.size)
+  packSmall(Buffer.alloc(2016), 0x485).copy(base, 0x1CFAD3)
   base[0x1ed92b] = 0xab
   const layout = link(modules(base))
   assert.equal(layout.find(p => p.address === 0xf011bb)?.data[0], 0xab)
