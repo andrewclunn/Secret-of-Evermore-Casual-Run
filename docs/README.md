@@ -43,6 +43,9 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Change character stats | [Characters](../baserom/combat/characters.ts) and [stat curves](../baserom/progression/stats.ts) |
 | Edit text boxes | [Window call sites](../baserom/dialogue/sites.ts), [window presets and styles](../baserom/dialogue/windows.ts) |
 | Trace controller ownership | [Polling and assignment](../baserom/controls/multiplayer.ts), [menu input](../baserom/controls/menu-input.ts), [event actors](../baserom/controls/actor-selection.ts) and [RAM mappings](mappings.md#multiplayer-input) |
+| Change menu options or sniff controls | [Menu and controller hooks](mappings.md#menu-and-controller-hooks) |
+| Edit formula multipliers | [Formula factors](../baserom/combat/formula-power.ts) and [alchemy families](mappings.md#alchemy-families) |
+| Edit the ready outline or Equipment icon | [Portraits and sprites](mappings.md#portraits-and-sprites) |
 | Edit controller inputs | [Button translation](../baserom/controls/buttons.ts), [ring shortcuts](../baserom/controls/rings.ts) and [prompts](../baserom/menu/prompts.ts) |
 | Move map triggers | [Pyramid, Market and White Castle](../baserom/maps/) |
 | Change charge behavior | [Bazooka](../baserom/controls/charge.ts), [running](../baserom/controls/running.ts) and [stamina](../baserom/controls/stamina.ts) |

@@ -3,6 +3,7 @@ import { relocations } from "./maps/relocations.ts"
 import combatBonuses from "./combat/bonuses.ts"
 import combatCharacters from "./combat/characters.ts"
 import combatEquipment from "./combat/equipment.ts"
+import combatFormulaPower from "./combat/formula-power.ts"
 import combatHealing from "./combat/healing.ts"
 import combatLoot from "./combat/loot.ts"
 import combatRemains from "./combat/remains.ts"
@@ -12,6 +13,7 @@ import controlsButtons from "./controls/buttons.ts"
 import controlsCharge from "./controls/charge.ts"
 import controlsMenuInput from "./controls/menu-input.ts"
 import controlsMultiplayer from "./controls/multiplayer.ts"
+import controlsNativeInput from "./controls/native-input.ts"
 import controlsRings from "./controls/rings.ts"
 import controlsRunning from "./controls/running.ts"
 import controlsStamina from "./controls/stamina.ts"
@@ -43,8 +45,8 @@ import dogSniff from "./dog/sniff.ts"
 import engineHooks from "./engine/hooks.ts"
 import engineMenuAndCombat from "./engine/menu-and-combat.ts"
 import engineNativeCalls from "./engine/native-calls.ts"
-import engineOther from "./engine/other.ts"
 import engineSystem from "./engine/system.ts"
+import engineUnresolved from "./engine/unresolved.ts"
 import eventsArena from "./events/arena.ts"
 import eventsBeadShop from "./events/bead-shop.ts"
 import eventsBlimp from "./events/blimp.ts"
@@ -62,6 +64,7 @@ import eventsSavePoints from "./events/save-points.ts"
 import eventsSceneVariants from "./events/scene-variants.ts"
 import eventsTimeline from "./events/timeline.ts"
 import expansionStrideF7 from "./expansion/stride-F7.ts"
+import graphicsEquipmentIcon from "./graphics/equipment-icon.ts"
 import graphicsPortraitsAndPalettes from "./graphics/portraits-and-palettes.ts"
 import graphicsRaster from "./graphics/raster.ts"
 import graphicsTiles from "./graphics/tiles.ts"
@@ -70,6 +73,7 @@ import mapsMetroplex from "./maps/metroplex.ts"
 import mapsPyramid from "./maps/pyramid.ts"
 import mapsWhiteCastle from "./maps/white-castle.ts"
 import menuDescriptions from "./menu/descriptions.ts"
+import menuOptions from "./menu/options.ts"
 import menuPrompts from "./menu/prompts.ts"
 import progressionAlchemy from "./progression/alchemy.ts"
 import progressionExperience from "./progression/experience.ts"
@@ -87,6 +91,7 @@ export default function modules(base: Buffer): Module[] {
     { name: "combat/bonuses", patches: combatBonuses },
     { name: "combat/characters", patches: combatCharacters },
     { name: "combat/equipment", patches: combatEquipment },
+    { name: "combat/formula-power", patches: combatFormulaPower },
     { name: "combat/healing", patches: combatHealing },
     { name: "combat/loot", patches: combatLoot },
     { name: "combat/remains", patches: combatRemains },
@@ -96,6 +101,7 @@ export default function modules(base: Buffer): Module[] {
     { name: "controls/charge", patches: controlsCharge },
     { name: "controls/menu-input", patches: controlsMenuInput },
     { name: "controls/multiplayer", patches: controlsMultiplayer },
+    { name: "controls/native-input", patches: controlsNativeInput },
     { name: "controls/rings", patches: controlsRings },
     { name: "controls/running", patches: controlsRunning },
     { name: "controls/stamina", patches: controlsStamina },
@@ -127,8 +133,8 @@ export default function modules(base: Buffer): Module[] {
     { name: "engine/hooks", patches: engineHooks },
     { name: "engine/menu-and-combat", patches: engineMenuAndCombat },
     { name: "engine/native-calls", patches: engineNativeCalls },
-    { name: "engine/other", patches: engineOther },
     { name: "engine/system", patches: engineSystem },
+    { name: "engine/unresolved", patches: engineUnresolved },
     { name: "events/arena", patches: eventsArena },
     { name: "events/bead-shop", patches: eventsBeadShop },
     { name: "events/blimp", patches: eventsBlimp },
@@ -146,6 +152,7 @@ export default function modules(base: Buffer): Module[] {
     { name: "events/scene-variants", patches: eventsSceneVariants },
     { name: "events/timeline", patches: eventsTimeline },
     { name: "expansion/stride-F7", patches: expansionStrideF7 },
+    { name: "graphics/equipment-icon", patches: graphicsEquipmentIcon },
     { name: "graphics/portraits-and-palettes", patches: graphicsPortraitsAndPalettes },
     { name: "graphics/raster", patches: graphicsRaster },
     { name: "graphics/tiles", patches: graphicsTiles },
@@ -154,6 +161,7 @@ export default function modules(base: Buffer): Module[] {
     { name: "maps/pyramid", patches: mapsPyramid },
     { name: "maps/white-castle", patches: mapsWhiteCastle },
     { name: "menu/descriptions", patches: menuDescriptions },
+    { name: "menu/options", patches: menuOptions },
     { name: "menu/prompts", patches: menuPrompts },
     { name: "progression/alchemy", patches: progressionAlchemy },
     { name: "progression/experience", patches: progressionExperience },

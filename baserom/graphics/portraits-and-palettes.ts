@@ -1,6 +1,40 @@
-import { write, hex } from "../../src/patch.ts"
-import { op } from "../../src/cpu.ts"
+import { write } from "../../src/patch.ts"
+import { bitplanes } from "../../src/tiles.ts"
+import { op, routine } from "../../src/cpu.ts"
 import { ref } from "../symbols.ts"
+
+const normal = 0xFCD600
+const ready = 0xFCD680
+
+// Palette index zero is transparent. Keep both DMA sources in bank FC.
+export const portrait = [
+  "0000000000000000",
+  "00000EE55EE00000",
+  "000EAB9119BABE00",
+  "00E1A11AA111AAE0",
+  "00B9E1AA111919E0",
+  "0EABF9E9A199EEE0",
+  "0E9AFFBE9AAEAE00",
+  "0EAE54EB9BEFBE00",
+  "0EBF54FEBF54E000",
+  "00E256F34F654000",
+  "00F341E22E145000",
+  "00F442213225E000",
+  "00EF53244235FE00",
+  "0EAF54222345FAB0",
+  "07AABEE45EEAB780",
+  "0000000000000000",
+]
+
+// Test only the original four neighbors. Diagonals and newly painted
+// pixels must not extend the one-pixel outline.
+export function outline(rows: string[]) {
+  const solid = (x: number, y: number) => (rows[y]?.[x] ?? "0") !== "0"
+  return rows.map((row, y) => Array.from(row, (pixel, x) => {
+    if (pixel !== "0") return pixel
+    return solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1) ? "6" : "0"
+  }).join(""))
+}
 
 export default [
 
@@ -48,7 +82,7 @@ export default [
   op(0xFCD24A, "RTL"),
 
   // ReadyPortrait
-  op(0xFCD24B, "LDX_imm", 0xD600),
+  op(0xFCD24B, "LDX_imm", normal & 0xFFFF),
   op(0xFCD24E, "LDA_long", ref.actor), // active reflection actor
   op(0xFCD252, "BNE", ref.ReadyPortrait_upload),
   op(0xFCD254, "LDA_long", ref.cool), // remaining cooldown frames
@@ -76,7 +110,7 @@ export default [
   op(0xFCD28F, "BCC", ref.ReadyPortrait_upload),
   op(0xFCD291, "CMP_imm", 0x4E89),
   op(0xFCD294, "BCS", ref.ReadyPortrait_upload),
-  op(0xFCD296, "LDX_imm", 0xD680),
+  op(0xFCD296, "LDX_imm", ready & 0xFFFF),
 
   // ReadyPortrait_upload
   op(0xFCD299, "PHB"),
@@ -119,7 +153,7 @@ export default [
   op(0xFCD2E8, "LDA", 0x4F43), // Dog palette selector
   op(0xFCD2EB, "AND_imm", 0x000E),
   op(0xFCD2EE, "STA_long", 0x307DAC),
-  write(0xFCD2F2, ...hex("0A 0A 0A 0A")),
+  routine(0xFCD2F2, 0xFCD2F6, [["ASL"], ["ASL"], ["ASL"], ["ASL"]]), // palette buffer byte offset
   op(0xFCD2F6, "CLC"),
   op(0xFCD2F7, "ADC_imm", 0x6289),
   op(0xFCD2FA, "STA_dp", 0x26),
@@ -176,7 +210,7 @@ export default [
   op(0xFCD357, "LDA_imm", 0x0030),
   op(0xFCD35A, "STA_dp", 0x28),
   op(0xFCD35C, "LDA_long", 0x307DAC),
-  write(0xFCD360, ...hex("0A 0A 0A")),
+  routine(0xFCD360, 0xFCD363, [["ASL"], ["ASL"], ["ASL"]]), // CGRAM color offset
   op(0xFCD363, "CLC"),
   op(0xFCD364, "ADC_imm", 0x0081),
   op(0xFCD367, "STA_dp", 0x2E),
@@ -184,24 +218,6 @@ export default [
   op(0xFCD36C, "JSL", 0x8085FA), // queue/upload palette through native DMA
   op(0xFCD370, "PLB"),
   op(0xFCD371, "RTS"),
-  write(0xFCD602, ...hex("01 06 07 1C 16 29 34 2B 1D 7A 2E 5F 09 73")),
-  write(0xFCD612, ...hex("07 06 10 1E 20 29 08 3B 4A 7F 4D 7F 5E 73")),
-  write(0xFCD622, ...hex("80 60 E8 3C 70 8E FC 02 70 8E 80 7C D8 7C")),
-  write(0xFCD632, ...hex(`
-    E0 60 04 7C 02 8E 02 16 0E BE 14 FC 34 FC 3A 73 0B 37 34 33 21 26 1C 36
-    18 73 48 7E
-  `)),
-  write(0xFCD650, ...hex("5F 73 2E 22 2A 22 38 20 39 30 5C 70 47 3E")),
-  write(0xFCD660, ...hex("E0 C8 50 60 28 C0 90 E8 38 6C 5A CE 8C 7C")),
-  write(0xFCD670, ...hex("78 C8 F8 40 58 40 18 08 9C 0C 38 0E E4 7A")),
-  write(0xFCD681, ...hex("07 01 1E 07 3C 16 69 34 6B 1D FA 2E DF 09 F3 07")),
-  write(0xFCD692, ...hex("1F 06 30 1E 60 29 48 3B CA 7F CD 7F DE 73")),
-  write(0xFCD6A1, ...hex("E0 80 7C E8 3E 70 8F FC 03 70 8F 80 7E D8 7E E0")),
-  write(0xFCD6B2, ...hex(`
-    FC 60 06 7C 03 8E 03 16 0F BE 16 FC 36 FC 3A F3 0B 77 34 73 21 66 1C 76
-    18 F3 48 FE
-  `)),
-  write(0xFCD6CF, ...hex("7F DF 73 6E 22 6A 22 78 20 79 30 DC 70 C7 3E 7F")),
-  write(0xFCD6E0, ...hex("E0 CC 50 64 28 C4 90 EC 38 6E 5A CF 8C 7D")),
-  write(0xFCD6EF, ...hex("FE 7C C8 FC 40 5C 40 1C 08 9E 0C 39 0E E5 7A FE")),
+  write(normal, ...bitplanes(portrait)),
+  write(ready, ...bitplanes(outline(portrait))),
 ]

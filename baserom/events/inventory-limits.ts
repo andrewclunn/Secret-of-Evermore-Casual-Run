@@ -1,7 +1,7 @@
 import { branch, small } from "../../src/event.ts"
 import { little, write } from "../../src/patch.ts"
 
-const lootLimit = 9
+export const inventoryLimit = 9
 const hutLimit = 9
 const push = 0x29
 const readCount = (ram: number) => [0x07, ...little(ram - 0x2258)]
@@ -14,7 +14,7 @@ export default [
   ...Array.from({ length: 7 }, (_, i) => {
     const site = 0xD2A5EC + 46 * i
     return write(site, ...branch(site, site + 32, [
-      0x09, ...readCount(0x2315 + i), push, ...quantity, 0x1A, push, literal(lootLimit), 0x9E,
+      0x09, ...readCount(0x2315 + i), push, ...quantity, 0x1A, push, literal(inventoryLimit), 0x9E,
     ]))
   }),
   // Retain both comparisons in the original hut body. The entry at $D4D12A now redirects.

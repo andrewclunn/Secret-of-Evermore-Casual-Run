@@ -178,6 +178,14 @@ The two [level curves](../baserom/progression/experience.ts) are mapped from the
 
 [Stat curves](../baserom/progression/stats.ts) use 16-bit values. `$CF8398` and `$CF857D` double the level to index the Boy and Dog tables. Some native branches add ten bytes to the base for a five-level boost. Keep the 111 entries in each edited native curve. Four 100-entry expansion tables replace lookups for [Thug’s Cloak and Wizard’s Coin](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L905-L916). The operands at `$CF8407/$CF85EC` select magic defense and `$CF8443/$CF8628` select evade. Refer to the [Dog recalculation notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L4490-L4496) for destination RAM.
 
+### Menu and controller hooks
+
+[Menu options](../baserom/menu/options.ts) constructs the first three entries at `$0814`. The old Control Prefs entry now points to the Equipment label at `$C467CD`. The native tail still makes conditional additions, then appends Targeting. The [2.6 edits](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L3410-L3430) set Y to six bytes after skipping two fixed insertions. Changing the label alone does not change the action handler.
+
+The shop and [loot tests](../baserom/events/inventory-limits.ts) now share one inventory limit. With a limit of 9, the shop increments the eight-bit count at `$2315 + X` and compares it with 10. The loot script compares the sum against 9. Keep the two comparisons distinct. The hut checks have their own constant.
+
+[Native controller paths](../baserom/controls/native-input.ts) use the assigned Dog pad at `$FC` and the Boy pad at `$0EC6`. Both [sniff checks](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L4954-L5021) use R alone, leaving L for transformation. The two branches immediately following [charge](../baserom/controls/stamina.ts) depend on the flags left by the helper's final BIT. The [reflection hooks](../baserom/engine/hooks.ts) include the padding through the last displaced instruction. Compare the full span when porting.
+
 ### Alchemy families
 
 [Alchemy sharing](../baserom/progression/alchemy.ts) stores one tag word per formula at `$C57530 + offset`. The [formula list](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L762-L781) uses even offsets from `$00` through `$44` and skips `$28`. Keep that slot in the table so Levitate stays at `$2A`. To move a formula to a different family, edit the number beside its name without reordering the rows. Atlas and Barrier both use family 1, which selects tag `$A100` and mask `$01`.
@@ -185,6 +193,8 @@ The two [level curves](../baserom/progression/experience.ts) are mapped from the
 1. `$D1CDC6` calls `$F60000`. A zero input goes to `$C57610`. The nonzero path checks level 9, stores the incoming progress and toggles the family bit at `$253D`.
 2. When the bit returns to zero the scan compares all 35 tags. It calls `$C57680` for each match, including the original slot.
 3. The award routine reads level at `$2F98 + offset`, progress at `$2F52 + offset` and the tick from `$C45B9C + level`. It skips level 9 and advances the level at 100 points.
+
+[Formula factors](../baserom/combat/formula-power.ts) use the same formula offsets. The [three changed words](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L502-L513) at `$C45E6B + offset` are 61 for Crush and 32 for both Double Drain and Drain. At `$D1AE10` and `$D1CD02`, the low byte combines with a level multiplier from `$C45BA5`. The code writes the pair to `$004202`. These are inputs to the calculation, not final damage amounts. At `$D1CD94` the branch for a prospective level of 10 skips the level store and reaches the family hook at `$D1CDC6`.
 
 ## Tiles
 
@@ -195,6 +205,16 @@ The [tile source](../baserom/graphics/tiles.ts) stores 16 rows of 16 hexadecimal
 | `$16F4` | `$EE44DC` | `$FE4000` |
 | `$16CF` | `$EE446D` | `$FE4100` |
 | `$16BD` | `$EE4437` | `$FE4200` |
+
+### Portraits and sprites
+
+| Asset | Editable source and storage |
+| --- | --- |
+| Ready indicator | Edit the 16 rows of [portrait indices](../baserom/graphics/portraits-and-palettes.ts) once. The [normal and ready slots](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L59076-L59106) start at `$FCD600` and `$FCD680`. Each contains four raw 8×8 quadrants. The ready version paints transparent pixels next to the original silhouette with index 6. Only horizontal and vertical neighbors count. This adds 51 pixels to the 2.6 portrait. The upload sends 64 bytes each to VRAM word addresses `$6800` and `$6900`. |
+| Reflection shades | The [15 source addresses](../baserom/reflection/actors.ts) at `$FC9450` select light, medium and dark shades from the Boy's existing palette. The [slot notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L57378-L57399) group these by detail. The copy starts after the transparent color. |
+| Equipment icon | The [sprite editor data](../baserom/graphics/equipment-icon.ts) uses the same pixel layout with [different compression](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/spriteblock.h#L82-L106). For each eight words a mask identifies zero words, low bit first. A full icon has eight masks. The [directory](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/spriteblock.h#L128-L145) at `$EC0000 + 3 × $07DF` contains a compression flag and an offset from `$D90000`. The next sprite starts at `$E059E0`, leaving 80 bytes. [Packing](../src/tiles.ts) rejects a larger result and leaves unused bytes untouched. |
+
+The [engine data tests](../test/engine-data.test.ts) decode the icon, check the ready outline and verify sprite pointers, displaced instructions and the Equipment label against the clean ROM when `SOE_ROM` is set.
 
 ## Multiplayer input
 
@@ -267,11 +287,13 @@ For a port, compare 56 callers to the indexed instructions in the clean ROM. Loc
 | [Window checks](../baserom/dialogue/window-checks.ts) | `$CCD991` calls `$F76900`. A separate comparison sequence at `$F76938` matches [the D2 window dimensions](../baserom/dialogue/inline-windows.ts). | Trace entry into the comparison sequence. Its fourth case ends after the last compare in the [2.6 source](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L36713-L36726). Keep that boundary intact. |
 | [Window fragments](../baserom/dialogue/window-fragments.ts) | The active resolver returns at `$F7EA51`. The [neighboring bytes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41635-L41687) include palette writes and 43 words from `$F7EAAA` to `$F7EAFF`. | Find an actual read of those words before using them as display IDs. |
 | [Raster routines](../baserom/graphics/raster.ts) | `$F7EC00` reads eight bytes per row for 224 rows and writes to `$7FD000` and `$7FD380`. Compare the [DSP-1 command layout](https://snes.nesdev.org/wiki/DSP-1) with [the stored sequence](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41790-L41999). | Trace entry into `$F7EF00` or `$F7EC00` before assuming hardware use. The confirmed call at `$C0C9CE` targets a separate routine at `$F7EF40`. |
-| [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | 2,391 nonzero entries on a three-byte stride. The range aligns with display IDs, including `$04EF` for Podunk. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
+| [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | All 2,174 populated offsets from `$04EF` onward match [dialogue pointers](../src/text.ts). The preceding 217 entries all contain 3. The [test](../test/engine-data.test.ts) checks the later offsets against the build. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
 | [Pyramid, Market and White Castle records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
 | [Timeline routines](../baserom/events/timeline.ts) | The order and widths of the writes are known. | Identify callers of the two initialization bodies and confirm the remaining [flag labels](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L824-L1065). |
 | [Menu prompts](../baserom/menu/prompts.ts) | Ten readers load the offset into `$26` and bank into `$28`. The four lists use five-byte records. | Trace the draw call following `$CD88BD` to identify glyph numbers and button tiles. See [the original records](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L27972-L28034). |
-| [Disabled calls](../baserom/engine/native-calls.ts) | Eleven original JSL instructions target `$8CB05F`, `$8C81FD` or `$8C82DC`. | Use the [US instruction checks](../test/engine.test.ts) to locate callers and trace the original destinations before assigning gameplay effects. |
+| [Disabled calls](../baserom/engine/native-calls.ts) | One call targets a tile writer at `$8CB05F`. Eight target `$8C81FD`, which writes to ports `$2140` and `$2142`. Two target `$8C82DC`, which forwards the parameter with command 4. | Use the [US instruction checks](../test/engine.test.ts) to locate callers and trace the original destinations before assigning gameplay effects. |
+| [Bank C1](../baserom/engine/unresolved.ts) | The [two matching edits](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L232-L250) at `$C105E9` and `$C1062B` leave byte +2 intact. A separate three-byte edit starts at `$C183DA`. | Locate the loader for each block before interpreting its bytes as instructions. |
+| [Bank DC](../baserom/engine/unresolved.ts) | The [high-byte change](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L12930-L12933) at `$DCD56F` changes `$08A3` to `$17A3`. It fits the [15-bit color format](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/colormap.h#L14-L24). | Confirm the palette transfer and destination before naming a sprite or a color slot. |
 | [Native event edits](#native-event-edits) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
 
 For each new mapping, record the CPU address, byte range, reader and evidence for the interpretation. Rebuild and run `npm run verify` after each conversion. Byte parity checks encoding. Emulator traces establish behavior.

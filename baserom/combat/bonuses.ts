@@ -14,6 +14,12 @@ function armorPolish(site: number) {
 }
 
 export default [
+  // Ruby Heart. Reduce the stack value by 15 with the original negative-result fallback.
+  routine(0xCFBA69, 0xCFBA7C, [
+    ["LDA", 0x2262], ["BIT_imm", 0x20], ["BEQ", "done"],
+    ["LDA_stack", 1], ["SEC"], ["SBC_imm", 15], ["BPL", "save"], ["TDC"],
+    "save", ["STA_stack", 1], "done",
+  ]),
   routine(0xCF845B, 0xCF84B4, [
     ["LDX", 0x0ABA], ["BEQ", 0xCF84B4], ["CPX_imm", 0x1A], ["BNE", "weapon"],
     // Bazooka uses the selected ammunition record in place of the normal sum.

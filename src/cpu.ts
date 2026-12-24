@@ -3,6 +3,7 @@ import { little, write } from "./patch.ts"
 // 65816 subset used by the recovered routines. Immediates default to 16 bits. Use _imm8 when M is set.
 // Suffixes select direct page, long, indexed, indirect or immediate addressing.
 const modes = {
+  CMP_Y: [0xD9, 2],
   CMP_imm8: [0xC9, 1],
   AND_dp: [0x25, 1],
   ORA_dp: [0x05, 1],

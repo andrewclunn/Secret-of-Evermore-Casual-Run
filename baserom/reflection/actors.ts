@@ -1,6 +1,16 @@
-import { write, hex } from "../../src/patch.ts"
-import { op } from "../../src/cpu.ts"
+import { write, little } from "../../src/patch.ts"
+import { op, routine } from "../../src/cpu.ts"
 import { ref } from "../symbols.ts"
+
+const light = 0x6353
+const mid = 0x6355
+const dark = 0x6357
+const blueSources = [
+  light, light, mid, dark, dark, // highlights and skin
+  light, mid, dark,              // jeans
+  light, mid, dark,              // hair
+  light, mid, dark, dark,        // accessories and outline
+]
 
 export default [
   op(0xFC9000, "CPY_imm", 0x4E89),
@@ -444,7 +454,7 @@ export default [
 
   // ShadowPalette_available
   op(0xFC93B6, "LDA_long", ref.palIndex), // borrowed palette selector
-  write(0xFC93BA, ...hex("0A 0A 0A 0A")),
+  routine(0xFC93BA, 0xFC93BE, [["ASL"], ["ASL"], ["ASL"], ["ASL"]]), // palette buffer byte offset
   op(0xFC93BE, "CLC"),
   op(0xFC93BF, "ADC_imm", 0x6289),
   op(0xFC93C2, "STA_long", ref.palBuffer), // borrowed palette-buffer address
@@ -511,7 +521,7 @@ export default [
   op(0xFC9435, "LDA_imm", 0x007E),
   op(0xFC9438, "STA_dp", 0x28),
   op(0xFC943A, "LDA_long", ref.palIndex), // borrowed palette selector
-  write(0xFC943E, ...hex("0A 0A 0A")),
+  routine(0xFC943E, 0xFC9441, [["ASL"], ["ASL"], ["ASL"]]), // CGRAM color offset
   op(0xFC9441, "CLC"),
   op(0xFC9442, "ADC_imm", 0x0081),
   op(0xFC9445, "STA_dp", 0x2E),
@@ -520,11 +530,8 @@ export default [
   op(0xFC944E, "PLB"),
   op(0xFC944F, "RTS"),
 
-  // ShadowBlueSources
-  write(0xFC9450, ...hex("53 63 53 63 55 63 57 63 57 63")),
-  write(0xFC945A, ...hex("53 63 55 63 57 63")),
-  write(0xFC9460, ...hex("53 63 55 63 57 63")),
-  write(0xFC9466, ...hex("53 63 55 63 57 63 57 63")),
+  // Source addresses in the Boy's palette. The copy loop skips transparent slot 0.
+  write(ref.ShadowBlueSources, ...blueSources.flatMap(address => little(address))),
 
   // ShadowTargetEligible
   op(0xFC946E, "PHP"),

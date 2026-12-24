@@ -60,6 +60,11 @@ function scan(): Instruction[] {
 
 export default [
   write(tags, ...formulas.flatMap(([, id]) => little(families[id][0]))),
+  // The US level-up path reaches 10 before its store. Keep A intact
+  // when branching to the shared award hook. The store is bypassed.
+  routine(0xD1CD8D, 0xD1CD99, [
+    ["LDA_X", level], ["INC"], ["CMP_imm", 10], ["BEQ", 0xD1CDC6], ["STA_X", level],
+  ]),
   routine(0xD1CDC6, 0xD1CDCC, [["JSL", 0xF60000], ["PLY"], ["NOP"]]),
   routine(0xF60000, 0xF6009F, [
     ["CMP_imm", 0], ["BNE", "cast"], ["JML", 0xC57610],
