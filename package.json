@@ -1,0 +1,21 @@
+{
+  "name": "evermore-casual-run",
+  "version": "2.6.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "map": "node src/inspect-map.ts",
+    "build": "node src/index.ts rebuild",
+    "rebuild": "node src/index.ts rebuild",
+    "verify": "node src/index.ts verify",
+    "test": "node --test test/*.test.ts",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3"
+  }
+}

@@ -8,7 +8,7 @@ This document describes what changes **compared with the original game**.
 
 For the changes introduced in **2.1**, **2.2**, **2.3**, **2.4**, **2.5** and **2.6**, see the [changelog](CHANGELOG.md).
 
-[Download the v2.6 IPS patch](Secret_of_Evermore_Casual_Run_v2.6.ips) | [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.6.asm)
+[Download the v2.6 IPS patch](Secret_of_Evermore_Casual_Run_v2.6.ips) | [TypeScript source](baserom/) | [Build and editing guide](docs/README.md) | [ROM mappings and open questions](docs/mappings.md) | [2.6 ASM reference](Build/Secret_of_Evermore_Casual_Run_v2.6.asm)
 
 ## Controls and menus
 
@@ -175,23 +175,20 @@ Existing 2.1–2.5 battery saves can be used. Start from a battery save rather t
 
 The patch contains the complete set of changes. Apply it to the original ROM, rather than over another version of Casual Run or a different hack.
 
-### Building from source (optional)
+### Building from source
 
-The [ASM source](Build/Secret_of_Evermore_Casual_Run_v2.6.asm) includes technical comments for anyone interested in how the changes work.
+This branch builds Casual Run from [TypeScript feature modules](baserom/index.ts). Use Node.js 24 or newer and your clean, unheadered US cartridge dump. Run these commands from the repository root. No install is needed to build or verify.
 
-The single ASM file combines the patch and native documentation in ascending ROM address order, from bank `$C0` through `$FF`. Bank headings summarize function and byte coverage; routine, data-table, map-record and event-entry notes appear at their corresponding addresses beside the relevant patch blocks. A short opening guide covers address conventions, runtime RAM and source references. Native bytes inherited from the clean ROM are documented without emitting duplicate data, and undecoded areas remain labelled explicitly. No separate native ASM or documentation include is required to build.
-
-Change summaries explain the verified behavior of the main helpers. Commented symbolic instructions restore names and control flow from the matching release sources, while native before/after byte notes and printable text previews make data edits easier to inspect. Those symbolic lines are explanatory comments; the `org`/`db` statements remain the authoritative emitted bytes. Unattributed byte edits are not assigned speculative purposes.
-
-The ASM is self-contained and needs no documentation generator to build. Its output has been checked against the approved v2.6 ROM and IPS using the existing builder and independent IPS application. An explicit final zero byte ensures direct assemblers also emit the full 4 MiB image. This is an address-organized patch and reference, not a complete native disassembly.
-
-With Python installed, you can build from your clean ROM:
-
-```powershell
-python Build/build.py "PATH_TO_CLEAN_ROM" Build/Secret_of_Evermore_Casual_Run_v2.6.sfc
+```sh
+npm run rebuild -- "path/to/Secret of Evermore (USA).sfc"
+npm run verify -- "path/to/Secret of Evermore (USA).sfc"
 ```
 
-The required base is 3,145,728 bytes, with SHA-256 `17c864a76d498feb6479eee8e7d6807b951c66225033228622bb66754baab1db`. The resulting 4 MiB ROM has SHA-256 `4efb07eb3fd2a4d11bd31a6b05367d5bbdd65ddf145a14603c9752687569c447`.
+The first command writes the ROM, IPS and an address map to `artifacts/`. The second rebuilds in memory and compares against the approved 2.6 ROM hash and published IPS. If you keep the clean dump as `base.sfc` in the project root, omit the path.
+
+To inspect a cell without a ROM, run `npm run map -- pyramid 25 61`. The [map guide](docs/mappings.md#grids) explains the reported record and trigger IDs.
+
+See the [editing guide](docs/README.md) for examples, tests, address conventions and porting notes. The [annotated ASM](Build/Secret_of_Evermore_Casual_Run_v2.6.asm) and [Python builder](Build/build.py) remain available to reproduce the original 2.6 release independently.
 
 ## Roadmap
 

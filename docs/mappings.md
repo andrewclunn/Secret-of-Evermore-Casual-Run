@@ -1,0 +1,299 @@
+# Secret of Evermore ROM mapping guide
+
+This index pairs Casual Run edits with evidence for the US cartridge layout. Upstream links pin the exact revisions inspected. Expansion addresses belong to this hack. A reference for a native format does not establish what a relocated block does.
+
+Use the generated TSV to find which module owns an address. For example, CPU `$FCEB70` corresponds to file offset `$3CEB70`. The CPU column uses canonical HiROM banks `$C0–$FF`. Upstream code often uses mirrors such as `$928000` for `$D28000`. Only convert known ROM addresses this way. The [original ASM notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L27-L81) distinguish CPU, runtime and file coordinates. For release hashes use the [verified build guide](README.md#reproduce-26).
+
+## Maps
+
+[SoEScriptDumper's US constants](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L19-L29), [directory reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) and [trigger decoder](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2896-L2950) establish the format used in [maps.ts](../src/maps.ts). The directory begins at `$DFFDE7`. Each four-byte slot starts with a three-byte address. Keep the fourth byte intact. After 13 header bytes, each list stores its byte length followed by six-byte rectangles in Y1, X1, Y2, X2, script ID order. The ID occupies two bytes.
+
+| Map | Directory slot | Original → relocated | Step / action triggers | First address after lists |
+| --- | --- | --- | ---: | --- |
+| [Market](../baserom/maps/market.ts) | `$DFFE0F` | `$DFAAEB → $FC0000` | 11 / 58 | `$FC01AF` |
+| [Pyramid lower floor](../baserom/maps/pyramid.ts) | `$DFFF3B` | `$DED770 → $F01000` | 47 / 24 | `$F011BB` |
+| [White Castle Dog Maze III](../baserom/maps/white-castle.ts) | `$DFFFB3` | `$DCF0C2 → $FF3000` | 28 / 0 | `$FF30B9` |
+
+The first four header bytes store the trigger origin X/Y and grid width/height. The last nine bytes remain literal. [Seven clean-cartridge copies](../baserom/maps/relocations.ts) supply unchanged intervals. Their boundaries indicate matching bytes, which can span multiple resources.
+
+### Grids
+
+The [grid encoder](../src/maps.ts) stores a row-major array of **record IDs**. The values in the source are zero-based decimal indexes. The ROM stores the corresponding work RAM offsets. Each cell occupies two bytes and each expanded record occupies eight. The offset equals `2 × width × height + 8 × ID`. The first word of the grid payload is a cell, even when it happens to equal the preceding decoded length.
+
+| Map | Origin X,Y | Cells | First cell | Record source |
+| --- | --- | --- | --- | --- |
+| [Market](../baserom/maps/data/market-rows.ts) | 5, 3 | 48 × 76 | `$FC0452` | [1,807 triples](../baserom/maps/data/market-records.ts) from `$FC20DA` |
+| [Pyramid](../baserom/maps/data/pyramid-rows.ts) | 6, 13 | 120 × 73 | `$F014BF` | [1,074 triples](../baserom/maps/data/pyramid-records.ts) from `$F05937` |
+| [White Castle](../baserom/maps/data/white-castle-rows.ts) | 0, 0 | 128 × 70 | `$FF31B0` | 336 [editable records](../baserom/maps/data/white-castle-records.ts) in the mode-3 block at `$FF77B3` |
+
+**How to check the layout in a debugger**
+
+1. At `$D08F63` the loader indexes the [native directory](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2870) by four times the map ID. Follow the reads through `$D08FC8`. The first two bytes go to `$0F86/$0F88`. Width and height go to `$08EE/$08F0`. The engine multiplies each dimension by 16 for pixel dimensions.
+2. At `$D09170–$D091A1` the game sets the destination bank to `$7F` and calls `$8C988D` for the grid and the following resource. The mirror at `$CC988D` reads a mode and decoded length. Mode zero copies the following words. An outer length precedes the mode byte and includes the three-byte inner header. For White Castle the five bytes at `$FF31AB` are `03 46 00 00 46`. Therefore the grid spans `$FF31B0–$FF77AF`. The old interpretation began one word too early.
+3. The next three bytes in each of these maps are `01 00 00`. The second block has its own length and mode. At `$D091AF–$D09250`, the routine divides the second decoded length by six and rearranges each six-byte entry into an eight-byte record, clearing the last word. The Market and Pyramid write uncompressed triples. The exact meaning of all bits in each word still needs tracing.
+4. At `$CFAC83–$CFAD09`, the game selects the action or step list, shifts the probe coordinates right four bits and adds the header origin. Comparisons reject coordinates below the minimum or at/above the maximum. Action checks move the probe forward first. Supply the **probed cell** to the [inspector](../src/inspect-map.ts).
+
+Run `npm run map -- pyramid 25 61` without a ROM. In 2.6 this gives cell `$F04E21`, record 729 at `$F06A4D`, and step trigger `$0D98` at adjusted coordinates (31, 74). Another cell shares that record. Change the ID in one row to affect a single cell, or edit the record to affect all its uses. The inspector reports the sharing count. It does not simulate collision or game state.
+
+### White Castle compression
+
+Run `npm run map -- white-castle 104 9 base.sfc` with a clean unheadered US ROM. In 2.6, cell `$FF3B80` uses record 87 at `$7F48B8`. Its words are `$2C2E $2904 $8D4A`. Two cells share that record. The step trigger is `$149A`. Omit the ROM path to see the cell, sharing count and triggers alone.
+
+To change both cells, add `[87, [0x2C2E, 0x2904, 0x8D4A]],` to [changes](../baserom/maps/data/white-castle-records.ts) and edit the desired word. To change just one cell to another existing record, edit its ID in [the grid](../baserom/maps/data/white-castle-rows.ts). The meaning of each bit remains open.
+
+| Location | How to read it |
+| --- | --- |
+| `$DCFAD3 → $FF77B3` | The [relocation](../baserom/maps/relocations.ts) preserves the original slot. Header `83 04 03 E0 07` gives 1,155 bytes after the length, mode 3 and 2,016 decoded bytes. The next byte outside the slot is at `$FF7C38`. |
+| `$CC98C9–$CC9A45` | The [decoder](../src/mode3.ts) reads most significant bit first. A one introduces an eight-bit literal. A zero introduces a one-based 12-bit dictionary position and a four-bit length minus two. Position zero ends the stream. The 4 KiB dictionary starts at `$7FA000` and permits overlapping copies. |
+| `$7F4600–$7F507F` | 336 expanded records occupy eight bytes each. The three stored words precede a zero word. |
+
+The decoder stops at the declared output length because the trailing zero code can extend past the packed slot. Unchanged records retain the original stream. For edits the encoder chooses the least costly sequence of literals and copies, reserves a full terminator and pads the remaining space. It rejects overflow. Encoding is limited to blocks that fit in one dictionary.
+
+The [resource tests](../test/resources.test.ts) include an independent comparison with all 10,842 bytes of [Market records](../baserom/maps/data/market-records.ts) decoded from `$DFBA22`. Set the environment variable `SOE_ROM` to the clean US ROM path before running `npm test` to include that check and a White Castle edit. See the [ROM access helpers](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/rom.h#L53-L84) for cartridge addressing. The compression details above come from the US loader.
+
+## Events
+
+The [pointer conversion](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L408-L419) and [script-table initialization](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2818-L2823) explain the two steps in [Pyramid routes](../baserom/pyramid/transitions.ts). Add the word at `$D28000` (`$0294` on this build) to obtain `$D28294`. Add the trigger ID as a byte offset, then unpack the three-byte target into an upper half-bank. For example, trigger `$0099` selects `$D2832D`, whose bytes `80 66 15` resolve to `$FCE680`.
+
+| Editing question | Reference and remaining uncertainty |
+| --- | --- |
+| Who moves through a staircase? | [Entity selectors](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L473-L487), [current-player condition](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L879-L884), [map IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L85-L91) and [map change](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1495-L1513). Map coordinates are in units of eight pixels. |
+| What happens on SELECT? | [Character switch](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2243-L2256), [control opcodes](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2689-L2705) and [script assignment](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1663-L1683). The precise role of the assignment operands and several [global script IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L566-L583) still needs a runtime trace. |
+| Which bit is being changed? | [Flag and variable reads](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L730-L761), [writes](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1296-L1312) and [byte/word stores](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1400-L1420). For a permanent flag, add the index divided by eight, rounded down, to `$2258`. The low three bits select the bit. |
+| Why do duplicate rewards skip the message? | [Magic Gourd ownership](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L896-L908), [Crusader Sword ownership](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L987-L992) and [unwindowed text](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1835-L1846) correspond to [rewards.ts](../baserom/events/rewards.ts). The [release notes beside the original routine](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L58068-L58116) document the equipment side effects. |
+
+[Panel scripts](../baserom/pyramid/panels.ts) use the entity attached to the script and state at `$235F`. For example, `npm run map -- pyramid 85 36` finds action `$0E37`. Its pointer at `$D290CB` leads to `$F7F1C0`. Use the [condition decoder](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L731-L766) to distinguish these tests from the staircase selection check. [Timeline initialization](../baserom/events/timeline.ts) preserves a real difference between two near-identical routines. `$FC801E` clears flag `$046B` and writes a word at `$2355`. `$FD8000` sets the flag and writes a byte.
+
+### Native event edits
+
+The former D2–DB bank files are now organized by feature. Search for the CPU address in `baserom` or look up its owner in the generated address map. For operand edits the new entry often begins at the instruction opcode, a few bytes earlier than the corresponding ASM write. SoEScriptDumper can print the same code in banks 92–9B. For example, `$95E749` maps to `$D5E749`.
+
+| Edit | Location and evidence |
+| --- | --- |
+| Loot and hut limits | [Inventory comparisons](../baserom/events/inventory-limits.ts) start at `$D2A5EC` with a 46-byte stride. Each tests a counter at `$2315–$231B` plus the word at `$2461` against 9. In this [expression](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L796-L827), `$29` pushes the value and `$39` encodes 9. Compare the [2.6 operand changes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L6167-L6196). The two hut comparisons are retained separately because [New Game Plus](../baserom/events/new-game-plus.ts) redirects the original entry. |
+| Mansion exterior | [Map 03](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L162-L166) uses [the sequence at $D2EF99](../baserom/events/mansion-exterior.ts). Opcode [1B](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1477-L1493) writes coordinates scaled by eight. [Walking](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1930-L1944), [facing](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1985-L1998) and [waiting](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1563-L1580) use entity operands. Keep the two consecutive display IDs `$0558` and `$055B` in one window and resume at `$D2F022`. Confirm entity 2 in an emulator before naming it. |
+| Shops | [Prices](../baserom/events/prices.ts) groups eight [stock instructions](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2128-L2147) by selector. Edit the third column to change the 16-bit price. Item IDs here are shop operands. Verify them against the shop renderer before substituting equipment IDs. |
+| Monk and market | The [monk](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L378-L382) uses the same 500 for the [funds check](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1273-L1293) and [deduction](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2037-L2053). The [hidden sale](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L406-L411) computes `$2447 = $2312 × 0 + 100` and branches to `$D5E8C6`. Its eligibility check still includes the flag alternative at `$2258` bit 1. |
+| Save prompt | [Save points](../baserom/events/save-points.ts) owns the directory entry `$D28294 + $0B91 = $D28E25`. It contains the three-byte canonical pointer to `$F69500`. The other callers use opcode `$29` before the pointer. Check the [original entry](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L6015-L6035) before porting. |
+| Scene conditions | [Native scenes](../baserom/events/native-scenes.ts) covers the NPC spawn edits, [Tiny's gate](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L378), trigger IDs `$F0` and `$F3` and [Tinker](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L487). Keep the zero-distance branch at `$D98C25` and the [duplicated test](../baserom/events/scene-variants.ts) at `$D895D3` for 2.6 parity. Their gameplay effects still need tracing. |
+| Dialogue | [Inline windows](../baserom/dialogue/inline-windows.ts) preserves fixed slots. [Relocated windows](../baserom/dialogue/windows.ts) pairs each of 31 original callers with its expansion entry. The first two omit the leading `$5A`. [Final scenes](../baserom/dialogue/final-scenes.ts) controls whether a message opens a preset and whether it clears afterwards. See the [display opcodes](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1826-L1852). |
+
+The [native event tests](../test/native-events.test.ts) check branch destinations, paired callers and the mansion scene boundary. With `SOE_ROM` set they also compare the nine limit expressions and eight stock operands to the original US ROM.
+
+### New Game Plus
+
+Start with [new-game-plus.ts](../baserom/events/new-game-plus.ts). The entry at `$FA8000` is called from `$D4D12A`. It uses [the time travel question](../baserom/dialogue/bank-F9.ts) and [the experiment question](../baserom/dialogue/bank-F2.ts). When tracing the menu, inspect the temporary answer word at `$2834 + $69`. The VM uses [a different base for temporary stores](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1406-L1415). The [branch helper](../src/event.ts) measures signed jumps from the end of the instruction.
+
+| Reset entry | Pyramid call | Flag `$048C` | Branch to cleanup |
+| --- | --- | --- | --- |
+| `$FA8046` | `$FA81A2` | Set | `$FA81DC → $FA81FC` |
+| `$FA8500` | `$FA865C` | Clear | `$FA8696 → $FA81FC` |
+
+Both scripts clear 78 words. They clear `$225D` and `$225F` first, then every second address from `$2264` through `$22FC` except `$22DA`. This gap preserves the two bytes containing [weapon ownership and two Horace flags](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L987-L1003) during that loop. Both paths clear flags `$0530–$0537`, then call [the door reset](../baserom/pyramid/doors.ts) at `$FA8240`. It calls `$FC8000` and clears the four Pyramid latches.
+
+To trace a later effect of `$048C`, compare [the two scene variants](../baserom/events/scene-variants.ts) at `$F7E100`. The short path skips the spear-loss text. Both paths clear `$04E0` at `$F7E12F`.
+
+### Shops and save points
+
+| Edit | Evidence and addresses |
+| --- | --- |
+| [Bead shop](../baserom/events/bead-shop.ts) | `$D6846B → $FB801F`. The same price drives the [funds check](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2168-L2182) and [deduction](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2036-L2046). The quantity drives both the capacity test and the award at `$2519`. Five beads at 75 Jewels fit when the existing count is 94 or lower. Update [display $0DF5](../baserom/dialogue/bank-F4.ts) if changing the offer. The nearby FB text is a separate copy. |
+| [Save prompts](../baserom/events/save-points.ts) | The shared prompt stores a [dialogue response](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L850-L860) at `$2258 + $02FB`. Response zero calls global script `$4F`. Change a speaker's display ID at its call site. Preserve the surrounding closing instructions, which differ by scene. |
+| Rest at `$F69200` | The rest response uses offset `$02F9`. Declining goes to `$F692A9` for the save offer. Accepting runs the movement sequence and two [heals](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2204-L2220) of 999. Temporary bit 1 gates several Dog animations. The [frame delays](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2469-L2478) use one or two operand bytes. |
+
+## Dialogue
+
+[Text pointer decoding](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/text.h#L20-L36) and [the dictionary reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L550-L626) explain why text and event addresses require separate helpers. A display ID is an offset from `$D1D000`. Bit 23 signals compression. The remaining bits select a lower half-bank. The native viewer has a bank limit, so use the formula when inspecting expansion addresses.
+
+The [dialogue banks](../baserom/dialogue/) pair each converted pointer with its text. For example, display ID `$04EF` at `$D1D4EF` points to `$F80000` in [bank F8](../baserom/dialogue/bank-F8.ts). The compiler reserves a terminator. Shorter messages clear their old tail. Remaining `line` entries have fixed lengths because a complete pointer or independent slot has not been established. Preserve substitutions and pauses until their rendering is confirmed.
+
+### Windows
+
+[Window definitions](../baserom/dialogue/windows.ts) combine the global presets, custom styles and local message scripts. The [native window operands](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1775-L1794) include slot, X, Y, width and height. Casual Run repurposes X values `$84–$98`. At `$CCD8EF`, the [window handler](../baserom/dialogue/window-handler.ts) checks for the borderless `$98` style before replacing the selector with an X position. At `$F7EA00`, subtracting `$84` and multiplying by eight selects a row at `$F7EB00`. The handler loads X, border and palette from offsets 0, 2 and 4, then calls `$8CAC16`.
+
+The [global pointer base](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2818-L2820) is `$D2990B`. The 23 entries for script IDs `$02–$18` point to ten-byte scripts beginning at `$F7E900`. Their packed targets retain the bank bit for the canonical address. For example, `00 E9 32` decodes relative to `$928000` to give `$F7E900`. The separate [F7 stride table](../baserom/expansion/stride-F7.ts) is outside this lookup path.
+
+### Choosing a preset for one conversation
+
+[Window call sites](../baserom/dialogue/sites.ts) group addresses by bank and preset. Both helpers take the opcode address. Move a site between presets within the same helper to change only that occurrence. Editing [the preset itself](../baserom/dialogue/windows.ts) changes every caller.
+
+| Site | Encoding |
+| --- | --- |
+| `select(box.upper, 0xD49C93)` | Keeps the existing [global call](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2376-L2394) at `$D49C93` and writes ID `$03` at `$D49C94`. |
+| `replaceInline(box.lower, 0xD48039)` | Replaces a [six-byte box command](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1775-L1799) with `A3 04` and four `4D` no-ops. The next instruction stays at `$D4803F`. |
+| [Final scenes](../baserom/dialogue/final-scenes.ts) at `$DBBD5F` | Opens the borderless window, [displays and clears](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1826-L1852) text ID `$21FF` and retains the original padding. |
+| [Save points](../baserom/events/save-points.ts) at `$D4E72D` | [Direct call](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1521-L1539) to `$F69600`. Passing `"canonical"` to `call` retains the high bank bit in `00 16 32`. The default mirror encoding gives `00 16 12`. |
+
+## Enemy loot
+
+To change what the Raptors leave behind, edit the row for map `0x5C` in [loot.ts](../baserom/combat/loot.ts). Its four fields are the map ID, currency amount, ingredient name and trade good name. For example, replacing `"water"` with `"wax"` changes the ingredient for this map only. The [map list](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L29-L158) and [ingredient IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L656-L678) supply names for the numeric keys. The build rejects duplicate maps.
+
+**Whether remains appear.** At `$D08567`, [the threshold routine](../baserom/combat/remains.ts) preserves native values other than 8. For 8, it starts at 16 and adds 32 for each qualifying status, up to 112. The caller keeps the low seven bits of the random result and rejects rolls at or above the threshold. This produces thresholds of 16, 48, 80 or 112 out of 128. To check a status, inspect the four words at actor offsets `$46/$4C/$52/$58`. The code masks off bit 15, skips offsets at or above `$98` and checks for a word equal to 2 at `$91AE37 + offset`.
+
+**What the remains contain.** At `$D0857B`, the game calls `$F16000`. The low byte of `$7E0ADB` selects a row from `$F16100`. The 71 eight-byte rows end at the `$FFFF` sentinel at `$F16338`. Map zero is the Omnitopia alarm room. A miss restores the native actor fields from `$0EA2` and `$0EAC`.
+
+| Outcome | Weight | Item source | Quantity source |
+| --- | --- | --- | --- |
+| Currency | 7 at `$239B` | ID 1 at `$23A1` | Row +2 → `$23A7` |
+| Ingredient | 4 at `$239D` | Row +4 → `$23A3` | 2 at `$23A9` |
+| Trade good | 2 at `$239F` | Row +6 → `$23A5` | 1 at `$23AB` |
+
+The [prize fields](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L620-L628) hold relative weights. The 7/13 currency share applies after the first roll succeeds.
+
+### Trade goods and pickups
+
+The native inventory loop at `$CCBDA9` reads counters starting at `$7E2517`. At `$CCBDDB` it indexes the name pointers at `$CCBC00` with the same byte offset. Each pointer addresses a string in bank `$C4`. The first twelve names agree with the order of the [award and display scripts](../baserom/events/pickups.ts). Use [the goods table](../baserom/combat/loot.ts) to look up a counter or change a message.
+
+| Entry → target | Behavior in 2.6 |
+| --- | --- |
+| `$D2A5C6 → $F19000` | Compare prize `$2391` with IDs `$0131–$013C`. Increment only the low counter byte when below 99. Both paths for a matched item set flag `$0490`. |
+| `$D2B154 → $F19200` | Use the specific [amulet, rice and spice messages](../baserom/dialogue/bank-FB.ts) or [generic trade notice](../baserom/dialogue/bank-F1.ts) `$001B`. |
+| `$D2A461 → $F98000` | Set the extra amount to one only for an ingredient with no existing bonus. Clear it after processing the source object. |
+| `$D2A538 → $F98053` | Raise a single ingredient to two. Pass amount minus one as the bonus, then restore bonus zero and amount one. |
+
+See the [pickup variables](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L604-L607), [expression operands](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L731-L769), [comparisons and stack operators](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L801-L841) and [unwindowed text](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1835-L1846). The separate [Diamond Eyes payment](../baserom/events/diamond-eyes.ts) uses a [24-bit currency amount](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2036-L2047). If changing it, also edit display `$121B` in [bank FA](../baserom/dialogue/bank-FA.ts).
+
+## Controls and combat routines
+
+The [CPU encoder](../src/cpu.ts) resolves local branch names within each routine. The second address is the exclusive end. Moving a label updates relative branches. Changing the total length requires checking the next allocation. The [tests](../test/features.test.ts) cover the two controller paths and both Metroplex probes.
+
+| Hook | Implementation and trace |
+| --- | --- |
+| `$CFCDDD / $CFCF10` | [Ring shortcuts](../baserom/controls/rings.ts) consume Start, X and Y in that order. The input words are `$0104` and `$00FE`. Both call `$F50200`. Dog equipment temporarily changes owner `$05A7` and sets the restore flag at `$32F2`. |
+| `$CFCC77 / $F00B00` | [Charge logic](../baserom/controls/charge.ts) checks [Bazooka ID](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L749-L756) `$1A` at `$0ABA`. The cap is `$0400`. Other weapons return to the original paths. |
+| `$CFB078 / $CFB08A` | [Metroplex](../baserom/maps/metroplex.ts) checks [map $48](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L146-L154). The routine probes the current position, then one tile ahead on a miss. Each scan adds the map origin and checks the same [trigger layout](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871). Watch `$2429` for the active marker `$FFFE` and idle value `$FFFF`. |
+| `$D19D0C → $F51100` | [Healing](../baserom/combat/healing.ts) adds eight times the byte from `$C45BA5 + index` to the result from `$80AD62`. The [Moxa Stick flag](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L905-L912) adds half, rounded down. The routine caps the result at 999. For script word `$9446`, the Boy gets the odd point when splitting the total. |
+| `$CCCD0C / $CCCD4A` | [Alternate dialogue](../baserom/dialogue/alternate-bank.ts) selects bank F3 for F2 requests when [bit $10 at $22E9](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L1058-L1059) is set. Keep corresponding text at matching offsets in [F2](../baserom/dialogue/bank-F2.ts) and [F3](../baserom/dialogue/bank-F3.ts). |
+| `$F5B000–$F5B228` | [Professor scenes](../baserom/events/professor.ts) couple [facing changes](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1985-L2000) with the display IDs in [bank FF](../baserom/dialogue/bank-FF.ts). |
+
+## Experience
+
+The two [level curves](../baserom/progression/experience.ts) are mapped from the 2.6 ROM itself. At CPU `$CF80E3` and `$CF816B`, look for `AF D3 8B 8C` and `AF FF 8C 8C`. They read the first nonzero thresholds into the Boy and Dog progression paths. Indexed reads at `$CF833D` and `$CF8522` use `$CC8BD0` and `$CC8CFC`. Each table holds 99 little-endian 24-bit totals, including zero for level 1. The [runtime notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L55-L63) identify the Dog's next threshold at `$4FCB`.
+
+[Evermizer's alchemy adjustment](https://github.com/black-sliver/evermizer/blob/b0401d9b6576004c8640886719510d39340bed57/main.c#L1908-L1933) identifies the nine bytes at file offset `$045B9C`. For enemy awards, use [Evermizer's record offsets](https://github.com/black-sliver/evermizer/blob/b0401d9b6576004c8640886719510d39340bed57/data.h#L717-L725) and [character record reader](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/characterdata.h#L61-L100). The native 74-byte records starting at `$CEB678` differ from runtime actor structures and the reflection's private snapshot. Follow [sniff.ts](../baserom/dog/sniff.ts) into [growth.ts](../baserom/dog/growth.ts) for live Dog rewards.
+
+### Characters
+
+[Character edits](../baserom/combat/characters.ts) specify only changed fields. Use the [74-byte record layout](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/characterdata.h#L123-L148) with base `$CEB678` and the [reward reader](https://github.com/black-sliver/evermizer/blob/b0401d9b6576004c8640886719510d39340bed57/main.c#L1881-L1893). For example, Bad Dawg is record `$33` and its HP field begins at `$CEC545`. Names in comments identify clean-ROM slots. In 2.6, record `$62` points to `$C46F77` (the bytes for “nk” and a terminator) instead of `$C46F7A` (Skelesnail). The original pointer change is preserved. Verify the actual name-display path before changing it.
+
+[Stat curves](../baserom/progression/stats.ts) use 16-bit values. `$CF8398` and `$CF857D` double the level to index the Boy and Dog tables. Some native branches add ten bytes to the base for a five-level boost. Keep the 111 entries in each edited native curve. Four 100-entry expansion tables replace lookups for [Thug’s Cloak and Wizard’s Coin](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L905-L916). The operands at `$CF8407/$CF85EC` select magic defense and `$CF8443/$CF8628` select evade. Refer to the [Dog recalculation notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L4490-L4496) for destination RAM.
+
+### Menu and controller hooks
+
+[Menu options](../baserom/menu/options.ts) constructs the first three entries at `$0814`. The old Control Prefs entry now points to the Equipment label at `$C467CD`. The native tail still makes conditional additions, then appends Targeting. The [2.6 edits](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L3410-L3430) set Y to six bytes after skipping two fixed insertions. Changing the label alone does not change the action handler.
+
+The shop and [loot tests](../baserom/events/inventory-limits.ts) now share one inventory limit. With a limit of 9, the shop increments the eight-bit count at `$2315 + X` and compares it with 10. The loot script compares the sum against 9. Keep the two comparisons distinct. The hut checks have their own constant.
+
+[Native controller paths](../baserom/controls/native-input.ts) use the assigned Dog pad at `$FC` and the Boy pad at `$0EC6`. Both [sniff checks](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L4954-L5021) use R alone, leaving L for transformation. The two branches immediately following [charge](../baserom/controls/stamina.ts) depend on the flags left by the helper's final BIT. The [reflection hooks](../baserom/engine/hooks.ts) include the padding through the last displaced instruction. Compare the full span when porting.
+
+### Alchemy families
+
+[Alchemy sharing](../baserom/progression/alchemy.ts) stores one tag word per formula at `$C57530 + offset`. The [formula list](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L762-L781) uses even offsets from `$00` through `$44` and skips `$28`. Keep that slot in the table so Levitate stays at `$2A`. To move a formula to a different family, edit the number beside its name without reordering the rows. Atlas and Barrier both use family 1, which selects tag `$A100` and mask `$01`.
+
+1. `$D1CDC6` calls `$F60000`. A zero input goes to `$C57610`. The nonzero path checks level 9, stores the incoming progress and toggles the family bit at `$253D`.
+2. When the bit returns to zero the scan compares all 35 tags. It calls `$C57680` for each match, including the original slot.
+3. The award routine reads level at `$2F98 + offset`, progress at `$2F52 + offset` and the tick from `$C45B9C + level`. It skips level 9 and advances the level at 100 points.
+
+[Formula factors](../baserom/combat/formula-power.ts) use the same formula offsets. The [three changed words](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L502-L513) at `$C45E6B + offset` are 61 for Crush and 32 for both Double Drain and Drain. At `$D1AE10` and `$D1CD02`, the low byte combines with a level multiplier from `$C45BA5`. The code writes the pair to `$004202`. These are inputs to the calculation, not final damage amounts. At `$D1CD94` the branch for a prospective level of 10 skips the level store and reaches the family hook at `$D1CDC6`.
+
+## Tiles
+
+The [tile source](../baserom/graphics/tiles.ts) stores 16 rows of 16 hexadecimal palette indices per tile. Change one digit to recolor one pixel. The [encoder](../src/tiles.ts) emits an absolute three-byte pointer at `$EE0000 + 3 × ID`, a `$3F` header for 64 uncompressed words and four 8×8 quadrants. Palette colors come from the renderer. See SoETilesViewer's [header decoder](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/tile.h#L19-L48), [bitplane layout and pointer calculation](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/tile.h#L181-L207).
+
+| Tile ID | Pointer | Data |
+| --- | --- | --- |
+| `$16F4` | `$EE44DC` | `$FE4000` |
+| `$16CF` | `$EE446D` | `$FE4100` |
+| `$16BD` | `$EE4437` | `$FE4200` |
+
+### Portraits and sprites
+
+| Asset | Editable source and storage |
+| --- | --- |
+| Ready indicator | Edit the 16 rows of [portrait indices](../baserom/graphics/portraits-and-palettes.ts) once. The [normal and ready slots](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L59076-L59106) start at `$FCD600` and `$FCD680`. Each contains four raw 8×8 quadrants. The ready version paints transparent pixels next to the original silhouette with index 6. Only horizontal and vertical neighbors count. This adds 51 pixels to the 2.6 portrait. The upload sends 64 bytes each to VRAM word addresses `$6800` and `$6900`. |
+| Reflection shades | The [15 source addresses](../baserom/reflection/actors.ts) at `$FC9450` select light, medium and dark shades from the Boy's existing palette. The [slot notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L57378-L57399) group these by detail. The copy starts after the transparent color. |
+| Equipment icon | The [sprite editor data](../baserom/graphics/equipment-icon.ts) uses the same pixel layout with [different compression](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/spriteblock.h#L82-L106). For each eight words a mask identifies zero words, low bit first. A full icon has eight masks. The [directory](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/spriteblock.h#L128-L145) at `$EC0000 + 3 × $07DF` contains a compression flag and an offset from `$D90000`. The next sprite starts at `$E059E0`, leaving 80 bytes. [Packing](../src/tiles.ts) rejects a larger result and leaves unused bytes untouched. |
+
+The [engine data tests](../test/engine-data.test.ts) decode the icon, check the ready outline and verify sprite pointers, displaced instructions and the Equipment label against the clean ROM when `SOE_ROM` is set.
+
+## Multiplayer input
+
+Start at the [system hook](../baserom/engine/system.ts) at `$C0847A`. It calls [polling and assignment](../baserom/controls/multiplayer.ts) at `$F00000`. The two sampling calls at `$F00250` and `$F00255` use [button translation](../baserom/controls/buttons.ts). The Boy path handles overlapping Start presses from controller 3 before the shared code calculates button edges. See the [2.6 assembly notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14161-L14169).
+
+| Word | Pad 1 | Pad 2 |
+| --- | --- | --- |
+| Previous held buttons | `$EE` | `$F0` |
+| Current held buttons | `$F4` | `$F8` |
+| Pressed buttons | `$F6` | `$FA` |
+| Boy / Dog masks in `$F2` | `$01` / `$02` | `$04` / `$08` |
+
+The leader bits in `$F2` are `$10` for Boy and `$20` for Dog. For example, `$19` means pad 1 controls Boy, pad 2 controls Dog and Boy leads. The two [unavailability flags](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L896-L897) gate assignment and HUD updates. At `$F000AD`, 2.6 branches straight to the pad 2 check at `$F000E6`. The intervening instructions remain in the build. The inherited [title checks](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14026-L14098) compare each word to itself.
+
+The HUD helper at `$F00900` saves the VRAM address in `$FC` and accepts tile IDs `$3EB` and `$3F9–$3FD`. At `$F00193`, the code reuses `$FC` for a button mask. Boy's held and pressed words go to `$0EC6` and `$0104` before Dog's held and pressed words go to `$FC` and `$FE`. A mode word of `$FFFF` means no pad is assigned. The mode addresses are `$4FCF` for Boy and `$4F21` for Dog.
+
+### Menu input
+
+[Menu readers](../baserom/controls/menu-input.ts) share the same ownership checks. The consume routines clear the requested bits using TRB. The [routing tests](../test/controls.test.ts) execute the read instructions with distinct simulated button words.
+
+| Selector | Read | Consume |
+| --- | --- | --- |
+| Menu actor at `$05A7` | `$F00939` | `$F009A0` |
+| Event actor at `$EC` | `$F00965` | `$F009CF` |
+| Combined pads | `$F0097A` | `$F009E5` |
+| Script actor at `$4C` | `$F0098B` | `$F00A00` |
+
+The pad 2 read exit jumps to `$F00328`. When `$32F0` is nonzero it reads pad 1 instead. The consume path still clears pad 2. Trace writes to `$32F0` before assigning a gameplay meaning to this override. See the [original selector](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14188-L14205).
+
+### Event actor selection
+
+[Actor selection](../baserom/controls/actor-selection.ts) keeps a pending actor at `$EA` and a current actor at `$EC`. Both resolvers fall back to the leader at `$0F42` when their source is zero. The [script dumper](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L469-L485) identifies operand `$52` as the controlled character and `$50` as Boy. The engine shifts the byte left once, so the reader at `$F00640` tests `$A4` and the one at `$F00700` also accepts `$A0`.
+
+The [exception check](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14305-L14332) at `$F00790` forces the leader for six low words of the script pointer at `$82` — `$EC6C`, `$EDA8`, `$C4F0`, `$C881`, `$C2C7` and `$C08F`. Capture the bank at `$84` and the calling event before labeling these as specific scenes.
+
+## Equipment and combat
+
+Start with [equipment.ts](../baserom/combat/equipment.ts) to change a value. All addresses below are US HiROM CPU addresses. The [ROM-backed tests](../test/engine.test.ts) follow the original pointers and compare the names with the editable rows.
+
+| Value | How to locate it |
+| --- | --- |
+| Weapon power | Add the even [weapon ID](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L743-L757) to `$C43874`. The word there gives a bank `$C4` offset. Bone Crusher (`$02`) starts at `$C438E6`. The next eleven records follow at 36-byte intervals. Power is at +0 and the name pointer at +2. |
+| Cryo-Blast | The Bazooka path at `$CF8465` uses `$C4388E` plus the ammunition index. Index 4 points to `$C43ADE`. |
+| Helmets and arm guards | The edited rows start at `$C43B8E` and `$C43C06`. Both words at +0 and +2 change together. The name pointer at +4 and the rest of each ten-byte record stay intact. Compare the [inventory IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L693-L716). Trace each word separately before giving the two stats distinct meanings. |
+| Charms | [Bonuses](../baserom/combat/bonuses.ts) use [inventory flags](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L896-L912). Armor Polish adds one eighth, Moxa Stick adds half and Silver Sheath adds one quarter of weapon power when the word at `$C459DC + X` is zero. The shifts discard fractions. |
+
+[Weapon experience](../baserom/progression/weapon-experience.ts) saves the equipped ID, temporarily equips each member of the selected family when a group award applies, then restores the ID. The [original routine](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L524-L612) shares its exit across several branches. Keep the zero flag from the Bazooka comparison through the second equality check.
+
+### Charge and action selection
+
+[Running](../baserom/controls/running.ts) calls the [charge routines](../baserom/controls/stamina.ts) at `$F00B00` and `$F00B40`. The jump at `$D082B2` bypasses the following 34 bytes. Editing those bytes alone will not change that path. Compare the [2.6 assembly](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14402-L14512).
+
+| Actor | Gauge | Maximum | Rate | Input | Final button test |
+| --- | --- | --- | --- | --- | --- |
+| Boy | `$4EB7` | `$0A52` | `$0A54` | `$0EC6` | `$0104` |
+| Dog | `$4F65` | `$0A9C` | `$0A9E` | `$00FC` | `$00FE` |
+
+At `$D082E0`, [weapon actions](../baserom/combat/weapon-actions.ts) select record offsets `$38`, `$3A`, `$3C` or `$3E` at thresholds `$400`, `$800` and `$C00`. Damage scaling at `$C574F0` also tests `$200`. Preserve the carry input to subtraction when porting.
+
+### Player 3 record reads
+
+The [reader table](../baserom/reflection/record-reads.ts) pairs each caller with an 18-byte routine, an operation and a field. For X equal to `$7E00` it reads the copy at `$307E00 + field`. Otherwise it uses `$8E0000 + X + field`. Both paths restore processor flags before the operation so arithmetic receives the original carry. See the [2.6 wrappers](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L57475-L57510) and [character fields](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/characterdata.h#L123-L148).
+
+For a port, compare 56 callers to the indexed instructions in the clean ROM. Locate the other three through action selection. The calls at `$D082FE`, `$D08304` and `$D0830A` occupy new positions in 2.6.
+
+## Unresolved
+
+| Range or module | Known boundary | Next evidence to collect |
+| --- | --- | --- |
+| [Window checks](../baserom/dialogue/window-checks.ts) | `$CCD991` calls `$F76900`. A separate comparison sequence at `$F76938` matches [the D2 window dimensions](../baserom/dialogue/inline-windows.ts). | Trace entry into the comparison sequence. Its fourth case ends after the last compare in the [2.6 source](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L36713-L36726). Keep that boundary intact. |
+| [Window fragments](../baserom/dialogue/window-fragments.ts) | The active resolver returns at `$F7EA51`. The [neighboring bytes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41635-L41687) include palette writes and 43 words from `$F7EAAA` to `$F7EAFF`. | Find an actual read of those words before using them as display IDs. |
+| [Raster routines](../baserom/graphics/raster.ts) | `$F7EC00` reads eight bytes per row for 224 rows and writes to `$7FD000` and `$7FD380`. Compare the [DSP-1 command layout](https://snes.nesdev.org/wiki/DSP-1) with [the stored sequence](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41790-L41999). | Trace entry into `$F7EF00` or `$F7EC00` before assuming hardware use. The confirmed call at `$C0C9CE` targets a separate routine at `$F7EF40`. |
+| [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | All 2,174 populated offsets from `$04EF` onward match [dialogue pointers](../src/text.ts). The preceding 217 entries all contain 3. The [test](../test/engine-data.test.ts) checks the later offsets against the build. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
+| [Pyramid, Market and White Castle records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
+| [Timeline routines](../baserom/events/timeline.ts) | The order and widths of the writes are known. | Identify callers of the two initialization bodies and confirm the remaining [flag labels](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L824-L1065). |
+| [Menu prompts](../baserom/menu/prompts.ts) | Ten readers load the offset into `$26` and bank into `$28`. The four lists use five-byte records. | Trace the draw call following `$CD88BD` to identify glyph numbers and button tiles. See [the original records](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L27972-L28034). |
+| [Disabled calls](../baserom/engine/native-calls.ts) | One call targets a tile writer at `$8CB05F`. Eight target `$8C81FD`, which writes to ports `$2140` and `$2142`. Two target `$8C82DC`, which forwards the parameter with command 4. | Use the [US instruction checks](../test/engine.test.ts) to locate callers and trace the original destinations before assigning gameplay effects. |
+| [Bank C1](../baserom/engine/unresolved.ts) | The [two matching edits](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L232-L250) at `$C105E9` and `$C1062B` leave byte +2 intact. A separate three-byte edit starts at `$C183DA`. | Locate the loader for each block before interpreting its bytes as instructions. |
+| [Bank DC](../baserom/engine/unresolved.ts) | The [high-byte change](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L12930-L12933) at `$DCD56F` changes `$08A3` to `$17A3`. It fits the [15-bit color format](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/colormap.h#L14-L24). | Confirm the palette transfer and destination before naming a sprite or a color slot. |
+| [Native event edits](#native-event-edits) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
+
+For each new mapping, record the CPU address, byte range, reader and evidence for the interpretation. Rebuild and run `npm run verify` after each conversion. Byte parity checks encoding. Emulator traces establish behavior.
