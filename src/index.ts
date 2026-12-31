@@ -11,7 +11,7 @@ if (command === "ring-preview") source.push({name: "menu/ring-details", patches:
 const layout = link(source)
 const rom = build(base, layout)
 const patch = ips(base, rom)
-const stem = command === "ring-preview" ? "SoE-Casual-Run-2.8-Ring-Preview-01" : "Secret_of_Evermore_Casual_Run_v2.7"
+const stem = command === "ring-preview" ? "SoE-Casual-Run-2.8-Ring-Preview-02" : "Secret_of_Evermore_Casual_Run_v2.7"
 console.log("ROM SHA-256", digest(rom))
 if (command === "verify") {
   // Release 2.7 is approved Test D plus the native Skelesnail name fix.
