@@ -3,7 +3,7 @@ import { little, write } from "../../src/patch.ts"
 
 // $F7EA00 translates synthetic X values $84–$98 into position and appearance.
 // See docs/mappings.md#windows for the native handler and data sources.
-type Style = [x: number, border: number, palette: number]
+type Style = [x: number, pattern: number, frameSelector: number]
 
 export const styles: Style[] = [
   [ 1, 0x1944, 0x0E], // 0x84
@@ -84,8 +84,8 @@ function relocated(site: number, padding: number, entry: number, id: number,
 }
 
 export default [
-  ...styles.map(([x, border, palette], i) =>
-    write(0xF7EB00 + i * 8, ...little(x), ...little(border), ...little(palette), 0, 0)),
+  ...styles.map(([x, pattern, frameSelector], i) =>
+    write(0xF7EB00 + i * 8, ...little(x), ...little(pattern), ...little(frameSelector), 0, 0)),
 
   // Global script ID, X or selector, Y, width, height, optional box opcode.
   ...preset(box.center, 0x04, 10, 24, 8, 0x47),

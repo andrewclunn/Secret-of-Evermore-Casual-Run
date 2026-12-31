@@ -4,8 +4,9 @@ The TypeScript conversion reproduced Casual Run 2.6 before the first intentional
 
 ## Remaining ROM mappings
 
-- [ ] Identify the readers and value meanings of the F7 table at `$F7700F–$F7932B`. The later 2,174 populated offsets match dialogue IDs. [Source](baserom/expansion/stride-F7.ts)
-- [ ] Trace entry into the window comparison at `$F76938`, including its partial fourth case, and locate the reader of the fragments after `$F7EA51`. All 43 words are dialogue IDs with F7 table value 2; meaning of the value/consumer still unknown. [Checks](baserom/dialogue/window-checks.ts) · [Fragments](baserom/dialogue/window-fragments.ts)
+- [x] Recover the original F7 class-table reader, four presentation classes, comparison and retirement history; identify the native window record and live close path. [Mapping](docs/mappings.md#retired-dialogue-dispatcher)
+- [x] Identify `$F7EA52–$F7EAA9` as the byte-exact tail of the superseded v1.22 marker bridge. [Mapping](docs/mappings.md#retired-dialogue-dispatcher)
+- [ ] Identify the original entry for `$F7E9E6–$F7E9FF` and producer/reader of the separate 43-word list at `$F7EAAA`; all 43 had historical upper-left class 2. [Fragments](baserom/dialogue/window-fragments.ts)
 - [ ] Establish whether the raster routines at `$F7EC00` and `$F7EF00` execute and how outputs are consumed. Static long-call scan found only `$F7EF0F → $F7EC00`; the live hook to `$F7EF40` is separate. [Source](baserom/graphics/raster.ts)
 - [x] Map the three words of Pyramid, Market and White Castle records to BG1, BG2 and collision consumers; name the PPU header bytes and decode both graphics layers in the map inspector. [Mapping](docs/mappings.md#record-words)
 - [x] Map the six scroll dispatch cases, camera bit 14, collision level/actor/motion/trigger flags and the native 22-byte foot geometry profiles. Add the static shape probe to the inspector and verify the evaluator. [Header](docs/mappings.md#scroll-and-parallax-modes) · [Collision](docs/mappings.md#native-foot-profile-geometry)
@@ -24,7 +25,7 @@ These include confirmed bugs, suspected issues and verification tasks. Reproduce
 - [ ] **Trade-good cap.** A full stack of 99 skips the increment but still sets success flag `$0490`. Check reward messages, pickup consumption and quantity changes at the cap. [Pickups](baserom/events/pickups.ts)
 - [ ] **Shared alchemy XP.** Check whether the family scan awards unintended additional experience to the original formula, including level-up boundaries and level 9. [Alchemy](baserom/progression/alchemy.ts)
 - [ ] **New Game Plus timeline flags.** Verify the differing `$046B` and `$048C` assignments across reset paths, including return to the ordinary timeline and scene variants. [Timeline](baserom/events/timeline.ts) · [NG+](baserom/events/new-game-plus.ts)
-- [ ] **Fourth dialogue window comparison.** Determine whether its incomplete comparison is reachable and causes incorrect window handling before completing or removing anything. [Checks](baserom/dialogue/window-checks.ts)
+- [ ] **Retired dialogue code / fourth comparison.** Former display dispatcher was explicitly retired and native hooks restored; no direct external entry found. The missing comparison return is therefore not a confirmed gameplay bug. Verify with execution/read watchpoints before reclaiming bytes; also check the live close hook when pending native notifications coexist. [Mapping](docs/mappings.md#retired-dialogue-dispatcher)
 - [ ] **Player 3 spell/status immunity.** Verify intended immunity and actor targeting without affecting the Boy or Dog. [Reflection](baserom/reflection/)
 - [ ] **Player 3 weapon XP.** Verify charged attacks and projectiles award XP correctly, without missing or duplicate awards. [Weapon experience](baserom/progression/weapon-experience.ts) · [Weapon actions](baserom/combat/weapon-actions.ts)
 - [ ] **Player 3 palette conflicts.** Test reflection formation, dismissal, palette restoration and Dog form changes together. [Portraits and palettes](baserom/graphics/portraits-and-palettes.ts) · [Actors](baserom/reflection/actors.ts)
