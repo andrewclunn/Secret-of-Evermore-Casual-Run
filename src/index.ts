@@ -8,13 +8,15 @@ const base = readFileSync(path)
 const layout = link(modules(base))
 const rom = build(base, layout)
 const patch = ips(base, rom)
-const stem = "Secret_of_Evermore_Casual_Run_v2.6"
+const stem = "Secret_of_Evermore_Casual_Run_v2.6.1-dev"
 console.log("ROM SHA-256", digest(rom))
 if (command === "verify") {
-  if (digest(rom) !== "4efb07eb3fd2a4d11bd31a6b05367d5bbdd65ddf145a14603c9752687569c447")
-    throw Error("ROM differs from approved 2.6")
-  if (!patch.equals(readFileSync(stem + ".ips"))) throw Error("IPS differs from release")
-  console.log("Verified 2.6 ROM hash and byte-identical IPS")
+  // Test D was manually approved for issue #7; the published 2.6 patch stays historical.
+  if (digest(rom) !== "6ed74b0ce7c78eae1f81679d4963f0a4f7d3709a887dfc72a56a6f125c892abf")
+    throw Error("ROM differs from approved issue #7 Test D")
+  if (digest(patch) !== "9d3cad522cd12f88e93e77b045a3cb4733682c3afedd0b5e79a38b1a9a97918f")
+    throw Error("IPS differs from the verified development baseline")
+  console.log("Verified development ROM and IPS hashes (issue #7 Test D)")
 } else {
   mkdirSync("artifacts", { recursive: true })
   const out = "artifacts/" + stem

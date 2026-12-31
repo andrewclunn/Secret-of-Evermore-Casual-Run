@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (2.6.1-dev)
+
+- Fixes #7: the Dog no longer repeatedly sniffs an ingredient spot after a
+  successful pickup. Restore the native success branch around the failure-only
+  object update; double ingredient pickups and sniff experience remain enabled.
+  The one-byte gameplay correction was verified manually in Test D.
+
 ## 2.6
 
 - Fixes the Pyramid character-switching and staircase issue reported in #5.

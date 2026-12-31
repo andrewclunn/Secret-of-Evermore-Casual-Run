@@ -55,6 +55,23 @@ test("each trade good branches to its own counter, success flag and display ID",
   assert.deepEqual([...messages.subarray(m)], [0x52, 0x1B, 0, 0])
 })
 
+test("successful hidden pickups skip failure-only object state update (#7)", () => {
+  const code = bytes(pickups, 0xF98000)
+  // Keep both enhancements: extra ingredient and one sniff experience command.
+  assert.deepEqual([...code.subarray(0x1D, 0x23)], [0x18, 0x09, 0x02, 0xB1, 0xA3, 0x3E])
+  assert.deepEqual([...code.subarray(0x40, 0x42)], [0x30, 0xFE])
+  // A failed award enters script $41 and resets the object state.
+  assert.deepEqual([...code.subarray(0x23, 0x27)], [0x09, 0x85, 0x90, 0x04])
+  const failure = 0x29 + code.readUInt16LE(0x27)
+  assert.equal(failure, 0x45)
+  assert.deepEqual([...code.subarray(failure, failure + 7)], [0xA3, 0x41, 0x5C, 0x88, 0x3D, 0x01, 0xB0])
+  // Success jumps past both; both branches restore Boy control and clear bonus.
+  assert.equal(code[0x42], 0x04)
+  const join = 0x45 + code.readUInt16LE(0x43)
+  assert.equal(join, failure + 7)
+  assert.deepEqual([...code.subarray(join)], [0xBD, 0x18, 0x09, 0x02, 0xB0, 0x00])
+})
+
 test("both controllers use the same ring order with separate input words", () => {
   for (const [entry, mask, input] of [[0xF50000, 1, 0x104], [0xF50100, 2, 0xFE]]) {
     const code = bytes(rings, entry)
