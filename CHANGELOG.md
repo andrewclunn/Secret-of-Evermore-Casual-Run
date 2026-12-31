@@ -2,6 +2,9 @@
 
 ## Unreleased (2.6.1-dev)
 
+- Restores the native Skelesnail name in spell targeting, where 2.6 displayed
+  “nk”; ingredient sniff fix and enemy rewards are unchanged.
+
 - Fixes #7: the Dog no longer repeatedly sniffs an ingredient spot after a
   successful pickup. Restore the native success branch around the failure-only
   object update; double ingredient pickups and sniff experience remain enabled.

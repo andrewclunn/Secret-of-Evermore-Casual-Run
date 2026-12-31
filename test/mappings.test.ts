@@ -4,7 +4,8 @@ import { encodeGrid, matches } from "../src/maps.ts"
 import * as pyramid from "../baserom/maps/pyramid.ts"
 import * as market from "../baserom/maps/market.ts"
 import * as castle from "../baserom/maps/white-castle.ts"
-import { character } from "../baserom/combat/characters.ts"
+import characters, { character } from "../baserom/combat/characters.ts"
+import { readFileSync } from "node:fs"
 import windows, { openBox, styles } from "../baserom/dialogue/windows.ts"
 import timeline from "../baserom/events/timeline.ts"
 
@@ -56,6 +57,22 @@ test("character edits preserve unrelated fields and respect native widths", () =
   ])
   assert.throws(() => character(142, {money: 1}))
   assert.throws(() => character(0, {prizeChance: 256}))
+})
+
+test("Skelesnail retains its native name pointer and modified rewards", () => {
+  const record = 0xCEB678 + 74 * 0x62
+  assert.ok(!characters.some(p => p.address < record + 3 && p.address + p.data.length > record))
+  assert.deepEqual(characters.filter(p => p.address >= record && p.address < record + 74), [
+    { address: record + 0x23, data: [15, 0, 0, 0] },
+    { address: record + 0x27, data: [24, 0] },
+  ])
+  if (process.env.SOE_ROM) {
+    const base = readFileSync(process.env.SOE_ROM)
+    const pointer = base.readUIntLE(record - 0xC00000, 3)
+    assert.equal(pointer, 0xC46F7A)
+    const name = pointer - 0xC00000
+    assert.equal(base.toString("ascii", name, base.indexOf(0, name)), "Skelesnail")
+  }
 })
 
 test("all 23 global window slots keep their canonical pointers and selectors", () => {

@@ -11,12 +11,12 @@ const patch = ips(base, rom)
 const stem = "Secret_of_Evermore_Casual_Run_v2.6.1-dev"
 console.log("ROM SHA-256", digest(rom))
 if (command === "verify") {
-  // Test D was manually approved for issue #7; the published 2.6 patch stays historical.
-  if (digest(rom) !== "6ed74b0ce7c78eae1f81679d4963f0a4f7d3709a887dfc72a56a6f125c892abf")
-    throw Error("ROM differs from approved issue #7 Test D")
-  if (digest(patch) !== "9d3cad522cd12f88e93e77b045a3cb4733682c3afedd0b5e79a38b1a9a97918f")
+  // Current baseline is approved Test D plus the native Skelesnail name fix; published 2.6 stays historical.
+  if (digest(rom) !== "ecff834ac29ccae7b1353a1131db8bf60c35a4ed8ab5a65e85d8478f41954433")
+    throw Error("ROM differs from the verified development baseline")
+  if (digest(patch) !== "3d5d40b48f361f9860be4911357085dae95bed1c2bea164cba239a5184209735")
     throw Error("IPS differs from the verified development baseline")
-  console.log("Verified development ROM and IPS hashes (issue #7 Test D)")
+  console.log("Verified development ROM and IPS hashes")
 } else {
   mkdirSync("artifacts", { recursive: true })
   const out = "artifacts/" + stem

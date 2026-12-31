@@ -2,7 +2,7 @@
 
 **Latest published version: 2.6**
 
-Development on `main` includes the user-tested fix for [issue #7](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/issues/7). Build from source for the corrected development version; the published 2.6 patch is unchanged.
+Development on `main` includes the user-tested fix for [issue #7](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/issues/7) and restores the Skelesnail name in spell targeting. Build from source for the corrected development version; the published 2.6 patch is unchanged.
 
 Casual Run makes *Secret of Evermore* faster to play and easier to enjoy, with more direct controls, less grinding, better rewards, revised dialogue, optional multiplayer, and New Game Plus. It keeps the original game's story, exploration, puzzles, and SNES presentation while smoothing out many of its frustrations.
 
@@ -186,7 +186,7 @@ npm run rebuild -- "path/to/Secret of Evermore (USA).sfc"
 npm run verify -- "path/to/Secret of Evermore (USA).sfc"
 ```
 
-The first command writes the ROM, IPS and an address map to `artifacts/`. The second rebuilds in memory and compares the ROM and IPS hashes against the approved issue #7 Test D development baseline. If you keep the clean dump as `base.sfc` in the project root, omit the path.
+The first command writes the ROM, IPS and an address map to `artifacts/`. The second rebuilds in memory and compares the ROM and IPS hashes against the current development baseline (approved issue #7 Test D plus the Skelesnail name correction). If you keep the clean dump as `base.sfc` in the project root, omit the path.
 
 To inspect a cell without a ROM, run `npm run map -- pyramid 25 61`. The [map guide](docs/mappings.md#grids) explains the reported record and trigger IDs.
 

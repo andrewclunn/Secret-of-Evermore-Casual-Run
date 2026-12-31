@@ -18,7 +18,6 @@ The TypeScript conversion reproduced Casual Run 2.6 before the first intentional
 
 These include confirmed bugs, suspected issues and verification tasks. Reproduce any unconfirmed behavior in an emulator before deciding whether a fix is needed.
 
-- [ ] **Skelesnail name.** Enemy record `$62` points to `$C46F77`, the final two letters of Mad Monk. The Skelesnail name starts at `$C46F7A`. Verify its on-screen name and correct the pointer if confirmed. [Characters](baserom/combat/characters.ts)
 - [ ] **Trade-good cap.** A full stack of 99 skips the increment but still sets success flag `$0490`. Check reward messages, pickup consumption and quantity changes at the cap. [Pickups](baserom/events/pickups.ts)
 - [ ] **Shared alchemy XP.** Check whether the family scan awards unintended additional experience to the original formula, including level-up boundaries and level 9. [Alchemy](baserom/progression/alchemy.ts)
 - [ ] **New Game Plus timeline flags.** Verify the differing `$046B` and `$048C` assignments across reset paths, including return to the ordinary timeline and scene variants. [Timeline](baserom/events/timeline.ts) · [NG+](baserom/events/new-game-plus.ts)
@@ -29,6 +28,8 @@ These include confirmed bugs, suspected issues and verification tasks. Reproduce
 - [ ] **Player 3 cutscene interactions.** Test reflection behavior and controller ownership through cutscenes, map transitions and menu prompts. [Actor selection](baserom/controls/actor-selection.ts) · [Menu input](baserom/controls/menu-input.ts)
 
 ## Resolved in development
+
+- [x] **Skelesnail name.** Drew confirmed that spell targeting displayed “nk.” Removed the incorrect name pointer override from record `$62`, restoring the native `$C46F7A` pointer; regression test verifies the clean-ROM name and unchanged rewards. Emulator retest of the corrected build remains pending. [Characters](baserom/combat/characters.ts)
 
 - [x] **Dog repeatedly sniffs collected hidden items ([#7](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/issues/7)).** Test builds disabling doubled pickups, sniff XP or both all reproduced the bug. Drew manually verified Test D, restoring the native success skip from two to seven bytes at `$F98043`. Integrated as `skip(7)` in [pickups.ts](baserom/events/pickups.ts); the regression test checks the branch paths and both bonuses are retained.
 - [ ] Additional pickup regression QA: inventory cap (failed pickup), no rediscovery before legitimate respawn, correct quantity and Dog XP, and other eras.

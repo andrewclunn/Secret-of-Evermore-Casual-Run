@@ -73,7 +73,7 @@ export default [
   ...character(0x5F, { attack: 66, hitRate: 60, exp: 150, money: 80 }), // Son of Set
   ...character(0x60, { hp: 250, attack: 75, defense: 160, magicDefense: 16, hitRate: 65, exp: 400 }), // Son of Anhur
   ...character(0x61, { hp: 750, attack: 73, hitRate: 70 }), // Mini-Taur
-  ...character(0x62, { namePointer: 0xC46F77, exp: 15, money: 24 }), // Skelesnail (2.6 points to the last two letters of Mad Monk)
+  ...character(0x62, { exp: 15, money: 24 }), // Skelesnail: retain native name pointer $C46F7A
   ...character(0x63, { exp: 18, money: 54 }), // Frippo
   ...character(0x64, { money: 24 }), // Widowmaker
   ...character(0x65, { attack: 37, hitRate: 40, money: 36 }), // Sand Spider
