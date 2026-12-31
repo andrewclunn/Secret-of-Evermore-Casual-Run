@@ -1,5 +1,6 @@
 import { applyCastleEdits } from "./data/white-castle-records.ts"
 import { usa } from "../../src/rom.ts"
+import { worldMapObj } from "../graphics/windwalker.ts"
 
 // Source is always the unmodified cartridge, even when other modules patch that range.
 export function relocations(base: Buffer) {
@@ -13,7 +14,9 @@ export function relocations(base: Buffer) {
   return [
     copy(0xF011BB, 0xDED92B, 767),
     copy(0xF07263, 0xDEF682, 35199),
-    copy(0xF67FC0, 0xC56F7B, 2115),
+    // Preserve the recovered copy's $40-byte prefix and 3-byte suffix.
+    // The active native DMA starts at the $0800-byte graphics block itself.
+    copy(worldMapObj.destination - 0x40, worldMapObj.source - 0x40, worldMapObj.size + 0x43),
     copy(0xFC01AF, 0xDFAC9A, 670),
     copy(0xFC4B34, 0xDFD0CC, 1047),
     copy(0xFF30B9, 0xDCF17B, 242),

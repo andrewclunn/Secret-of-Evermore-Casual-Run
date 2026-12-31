@@ -251,9 +251,9 @@ To trace a later effect of `$048C`, compare [the two scene variants](../baserom/
 
 ### Timeline initialization
 
-[Timeline source](../baserom/events/timeline.ts) stores two near-identical scripts. The direct event call at `$DA879A` is `29 00 80 15` and targets `$FD8000`. The packed pointer for `$FC801E` is `1E 00 15` (or canonical `1E 00 35`); searching the built ROM finds only occurrences in unchanged cartridge data at `$C7E2A4/$E2ED0D/$E59B0F`, none preceded by direct-call opcode `$29`. No direct caller has been established for that alternate body. Indirect/script-directory dispatch remains possible. The `$D475C5` match for the other pointer also lies in unchanged cartridge data; unlike `$DA879A`, it is not a demonstrated call site.
+[Timeline source](../baserom/events/timeline.ts) stores two near-identical scripts. The direct event call at `$DA879A` is `29 00 80 15` and targets `$FD8000`. The packed pointer for `$FC801E` is `1E 00 15` (or canonical `1E 00 35`); searching the built ROM finds only occurrences in unchanged cartridge data at `$C7E2A4/$E2ED0D/$E59B0F`, none preceded by direct-call opcode `$29`. No direct caller has been established for that alternate body. Indirect/script-directory dispatch remains possible. The [historical v1.33 recovery notes](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/blob/e9b223d13e588d8f63191d12a7d66d1a0181314f/Build/Secret_of_Evermore_Casual_Run_v1.33.asm#L4980-L5005) describe the earlier Tinker/Windwalker entry-hook approach as superseded by the v1.02 Mungola-completion repair. The active call is inside the Mungola damage/kill script `$DA8791` (native talk/kill script directory ID `$1A85`), after the test on script state `$0200`; the [upstream script list](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L425-L437) identifies this script. This supports treating the alternate as historical, not proving it is unreachable. The `$D475C5` match for the other pointer also lies in unchanged cartridge data; unlike `$DA879A`, it is not a demonstrated call site.
 
-The event flag identifier is a bit offset from WRAM `$2258`: byte address = `$2258 + (ID >> 3)`; mask = `1 << (ID & 7)`. The following names are drawn from the pinned [SoEScriptDumper flag map](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L863-L1083). They identify native states, not newly verified timeline effects.
+The event flag identifier is a bit offset from WRAM `$2258`: byte address = `$2258 + (ID >> 3)`; mask = `1 << (ID & 7)`. The initial rows use names drawn from the pinned [SoEScriptDumper flag map](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L863-L1083). The remaining recovered names below are based on clean-ROM event producers and consumers. They identify native states, not newly verified timeline effects.
 
 | ID | WRAM byte/mask | Native name |
 | --- | --- | --- |
@@ -266,8 +266,42 @@ The event flag identifier is a bit offset from WRAM `$2258`: byte address = `$22
 | `$04D0` | `$22F2/$01` | In credits |
 | `$0064` | `$2264/$10` | Queen's Key (shared reset at `$FC8000`) |
 | `$048C` | `$22E9/$10` | Killed robots with no ammo left (separate reset paths) |
+| `$043E` | `$22DF/$40` | Ebon Keep throne-room cutscene started: `$D8EFDF` guards the scene, `$D8EFF5` sets before the call to `$D8EBE0`. |
+| `$0430` | `$22DE/$01` | Stained-glass hallway encounter cleared: set at `$D98221`; consumed by `$D98346` and exit checks `$D98000/$D98010`. |
+| `$04BB` | `$22EF/$08` | Tinker balcony transition: `$D986B8` sets before changing to map `$70`; Tinker's room `$D98D60–$D98D6A` clears before the follow-up. |
+| `$0472` | `$22E6/$04` | Reactor hazards disabled: switch toggles at `$DBBAC0/$DBBACB`; set bit bypasses the damage paths at `$DBBA72/$DBBA87`. |
+| `$0473` | `$22E6/$08` | Omnitopia control codes initialized: `$DB9C9E` guards six random digit writes, `$DB9CD4` marks completion. |
+| `$0474` | `$22E6/$10` | Alarm room activated: first matched code sets at `$DB8364` before transferring to map `$00`; alarm script also sets at `$DB923B`. |
+| `$0476` | `$22E6/$40` | Greenhouse light: `$DB8754/$DB8765` set/clear with the storage light, and `$DB85EA–$DB85F4` sets display state `$2437 = 6` when lit. |
+| `$0477` | `$22E6/$80` | Secret boss room cleared: `$DB8908` skips the boss spawns when set; `$DB8C4E` sets before victory healing. |
+| `$0488` | `$22E9/$01` | Titanium Vest claimed: one-time Boy reward at `$DB92AD–$DB92CB`. |
+| `$0489` | `$22E9/$02` | Old Reliable claimed: guard/set at `$DBBC52–$DBBC58`, then prize `$0417` at `$DBBC62`. |
 
-The reference describes `$04A5/$04B0` only as unknown professor lab intro/outro flags and `$04CE` tentatively as an outro flag; these remain numeric. Other unnamed flag IDs and the runtime words at `$2355/$2356/$237B/$237D` still need debugger traces. In particular, the alternate body writes a word at `$2355`, which overlaps `$2356`; the other path writes one byte. The initializer difference at `$046B` and the separate NG+ reset discrepancy at `$048C` remain deferred gameplay verification, not corrected by these labels.
+The broader cinematic flags `$04A5/$04B0/$04CE/$04CF` remain numeric. The upstream reference calls the first two unknown professor-lab intro/outro flags and tentatively identifies `$04CE` with the outro. Native scripts support that use but these flags also participate in scene transitions across eras. `$04CF` is set at `$D2E428` (1965 → lab) and `$DBD836` (late lab → 1995), and read at `$DBDCE6/$DBD074` to choose lab sequences. Avoid assigning a single definitive meaning without following the complete cinematic lifecycle.
+
+#### Timeline RAM fields and landing sites
+
+The [timeline initializer](../baserom/events/timeline.ts) sets/clears the following native state. The clean-ROM script addresses give reproducible producers and consumers; see the upstream [flag and variable encoding](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L731-L769), [word/byte stores](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1406-L1415) and [map labels](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L112-L203).
+
+| WRAM | Meaning and evidence |
+| --- | --- |
+| `$2355` (byte) | Windwalker scene mode. Tinker's room writes 1 at `$D98C9F` and ordinary fire-pit branches test it; outro writes 2 at `$D7C595/$D7CBE6/$DACCC7`. Ebon Keep `$DACFFF/$DAD029` select distinct placement/animation paths. |
+| `$2356` (byte) | Tinker / rocket sequence stage. Native stores 1 at `$D986C4`, 2 at `$DAC93F`, 3 at `$D98D8F/$D989A4` after the three-part check, and 4 at `$DAD0D2` on the Ebon Keep fire-pit transition. Do not infer a complete stage machine from those stores alone. |
+| `$237D` (word) | Selected landing destination / fire-pit site. `$D2DB75` is the native Windwalker landing script and branches on it to select the landing scene and Dog form. |
+| `$237B` (word) | Last recognized/parked Windwalker site. The native common landing path `$D2DC2B` copies `$237D` here; fire-pit entry scripts use it to decide whether to load the parked aircraft. Native `$D2DE51` writes `$FFFF` while selecting site 4 in `$237D`. |
+| `$22F8–$22F9` (word) | Omnitopia scene flags: both bytes are cleared together. Individual bits are read/written in hatch transitions (`$DB9F93–$DB9F9E`), control-room state (`$DB8368–$DB838E`) and additional control outcomes (`$DB84CB–$DB8506`). This is not a single numeric counter. |
+| `$236D/$236F/$2371` | Three digits of the alarm-room control code. Native `$DB9CA4–$DB9CBB` generates values 1–3; `$DB8345` compares input against all three before setting `$0474` and changing map to the alarm room. |
+| `$2373/$2375/$2377` | Three digits of the second control code, generated immediately after the first (`$DB9CBC–$DB9CD3`) and tested by `$DB8393`. The exact visible second action is not named here. |
+
+| Site | Native destination | Evidence |
+| --- | --- | --- |
+| 0 | Prehistoria east | East jungle exit `$D3AF92`; shared fire-pit map `$36` |
+| 1 | Prehistoria west | West of swamp exit `$D4889B`; shared fire-pit map `$36` |
+| 2 | Crustacia fire pit | `$D7C141–$D7C1AB`, map `$04` |
+| 3 | Nobilia fire pit | `$D7C600–$D7C662`, map `$3A` |
+| 4 | Ebon Keep fire pit | `$DACFE2–$DAD071`, map `$39` |
+
+Both recovered init bodies first write **a word** at `$2356` with value 1. The active `$FD8000` path then writes **a byte** at `$2355` with value 1, preserving stage 1, sets the landing flag and assigns both site words to Ebon Keep (4). The alternate `$FC801E` writes **a word** at `$2355` with value 0, which overwrites the adjacent stage byte, clears the landing flag and sets the two site words to `$FFFF`. These differences are intentional byte preservation; whether any gameplay state should change is deferred, as is the separate NG+ discrepancy at `$048C`. The [ROM-backed tests](../test/windwalker-timeline.test.ts) anchor the named fields and native producer instructions.
 
 ### Shops and save points
 
@@ -583,16 +617,48 @@ The [reader table](../baserom/reflection/record-reads.ts) pairs each caller with
 
 For a port, compare 56 callers to the indexed instructions in the clean ROM. Locate the other three through action selection. The calls at `$D082FE`, `$D08304` and `$D0830A` occupy new positions in 2.6.
 
+## Windwalker world-map graphics
+
+### Withdrawn DSP-1 flight experiment
+
+**Historical/inactive: do not reconnect.** Casual Run v1.27 added DSP-1 perspective calculations and half-rate yaw. v1.28 repaired the native minimap graphics independently. Full-game QA then found reproducible post-flight Ring/menu graphics corruption when the experimental raster path ran, even with native yaw restored. v1.29 rolled back both flight changes and the DSP cartridge declaration; the minimap repair remained. The [original experiment report](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/blob/e9b223d13e588d8f63191d12a7d66d1a0181314f/Documentation/README_DSP1_EXPERIMENT.md) records QA1–QA12, negative results and the accepted rollback. The exact low-level corruption mechanism was never established; it is not a current mapping or gameplay task.
+
+The [v1.29 rollback source](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/blob/e9b223d13e588d8f63191d12a7d66d1a0181314f/Build/Secret_of_Evermore_Casual_Run_v1.33.asm#L48740-L48816) gives the precise production contract. In the current US build the following are byte-identical to the clean ROM:
+
+| Site | Restored behavior |
+| --- | --- |
+| `$C0FFD6` | Cartridge type `$02` (no DSP-1 requirement). |
+| `$C0D934` | Native Mode-7 raster generation, including `$BD = ($BB - $40) & $FF` for the facing calculation. |
+| `$C0CE35` | Native yaw integration: `$14B0 += $14B2`, rounding into native heading `$BB`. |
+| `$C0C1EC/$C0C97A/$C0D78E` | Native reads of minimap visibility `$0B1D`. |
+
+The retained [historical code](../baserom/graphics/raster.ts) is kept for exact build parity, not as an active renderer:
+
+| Range | Historical role |
+| --- | --- |
+| `$F7EC00–$F7ED3B` | v1.27 DSP-1 Parameter/Raster (operations `$02/$0A` via `$006000`) generates 224 scanlines, four matrix words per row, into native HDMA workspaces `$7FD000/$7FD380`. |
+| `$F7EE00–$F7EE25` | v1.27 signed half-rate yaw replacement. |
+| `$F7EF00–$F7EF12` | v1.28 wrapper deriving the facing helper then jumping to the DSP raster. |
+
+The [v1.27/v1.28 source](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/blob/e9b223d13e588d8f63191d12a7d66d1a0181314f/Build/Secret_of_Evermore_Casual_Run_v1.33.asm#L48453-L48567) confirms these roles. A bounded direct long-call/jump scan of the current ROM finds only the internal `$F7EF0F → $F7EC00` link and no production entry into those historical routines. A separate future research project would be needed before any reactivation. See the [DSP-1 hardware reference](https://snes.nesdev.org/wiki/DSP-1) only for interpreting the preserved experiment.
+
+### Active minimap repair
+
+The [live Windwalker module](../baserom/graphics/windwalker.ts) groups the v1.28/v1.29 changes that did survive. Native `$C0BEB7` previously selected graphics at `$C56FBB–$C577BA`; this 2 KiB raw OBJ tile block overlaps the inherited [weapon-experience routine](../baserom/progression/weapon-experience.ts) at `$C57410` and adjacent [weapon action code](../baserom/combat/weapon-actions.ts). The patch now selects the clean copy at `$F68000–$F687FF`. Native `$C0BEC0–$C0BECA` sets VRAM word address `$6C00`, length `$0800`, and calls `$808650` for the transfer. The larger recovered [copy span](../baserom/maps/relocations.ts) begins at `$F67FC0` (clean source `$C56F7B`) and ends at `$F68802`, including a 64-byte prefix and 3-byte suffix beyond the observed DMA source; these adjacent bytes are preserved without claiming additional consumers. See the [native VRAM/DMA register reference](https://snes.nesdev.org/wiki/PPU_registers) for the address units.
+
+Native Windwalker setup at `$C0C9CE` originally called `$808F85`. The surviving hook calls `$F7EF40–$F7EF50`, which invokes the original call, preserves accumulator and processor status and sets minimap visibility `$0B1D = 1` once. The original visibility toggle at `$C0C5ED/$C0CD76` still loads, XORs bit 0, and stores that word. Existing controller interception immediately before the toggle is separate from the DSP rollback. Thus the native renderer and steering remain in control, while the repaired minimap begins visible and remains toggleable.
+
+[Regression tests](../test/windwalker-timeline.test.ts) compare the native cartridge/raster/yaw/toggle bytes, the restored setup hook, the exact clean graphics copy and the absence of direct long entry to the old DSP routines. The historical QA was performed at v1.29; these are current ROM-backed static checks, not a new emulator test.
+
 ## Unresolved
 
 | Range or module | Known boundary | Next evidence to collect |
 | --- | --- | --- |
 | [Window checks](#retired-dialogue-dispatcher) | Historical dispatcher and four class meanings recovered; native display hooks restored; only the separate close hook is confirmed live. Fourth comparison tail was originally complete. | Verify no unexpected indirect entry into the retired comparison in an emulator before reclaiming bytes. |
 | [Window fragments](#retired-dialogue-dispatcher) | `$F7EA52–$F7EAA9` exactly matches the superseded v1.22 theme bridge tail. All 43 encoded TEXT operands from `$F7EAAA–$F7EAFF` have upper-left speaker class 2. | Identify the preceding `$F7E9E6–$F7E9FF` fragment and the separate 43-word list's original reader, if any. |
-| [Raster routines](../baserom/graphics/raster.ts) | `$F7EC00` reads eight bytes per row for 224 rows and writes to `$7FD000` and `$7FD380`. Compare the [DSP-1 command layout](https://snes.nesdev.org/wiki/DSP-1) with [the stored sequence](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41790-L41999). | A scan for JSL/JML long targets (canonical and mirrored) finds only the jump at `$F7EF0F → $F7EC00` and the call at `$C0C9CE → $F7EF40`. No direct long caller of `$F7EF00/$F7EE00` was found. Trace indirect dispatch and hardware access before assuming execution. |
 | [Bank F7](#retired-dialogue-dispatcher) `$F7700F–$F7932B` | Historical reader and classes recovered. All 2,174 populated offsets from `$04EF` onward match relocated dialogue pointers; the earlier 217 entries all contain lower narration class 3. | Watch for unexpected reads during emulator QA; do not reclaim until confirmed inert. |
 | [Map record words and display header](#record-words) | BG1, BG2, shape profiles, level/motion/trigger flags, six scroll modes and the camera flag are mapped. | Investigate the unused-in-native-headers final word, collision bit 7 and full sprite-priority behavior; verify the static shape probe with runtime movement and object stamps. See the [US collision reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md) and [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers). |
-| [Timeline routines](#timeline-initialization) | `$DA879A` calls `$FD8000`; nine named native flag states mapped. No direct call to `$FC801E` found. | Trace alternate entry and remaining unnamed flags/variables. |
+| [Timeline routines](#timeline-initialization) | Recovered active post-Mungola entry, 20 named initializer flags (including 10 newly mapped), two byte/landing-state variables, site words and Omnitopia control codes. Earlier entry-hook approach was superseded; no direct caller to `$FC801E` found. | Trace any indirect alternate entry and exact broader cinematic flag lifecycle (`$04A5/$04B0/$04CE/$04CF`); keep differing initializer behavior until emulator QA. |
 | [Disabled native calls and audio envelope bypass](#disabled-native-calls) | The BG3 window-frame writer, APU commands and SPC700 branch destination are confirmed in the US ROM. | Verify affected window styles, audible effects and event context in an emulator before changing suppression or the envelope bypass. |
 | [Native event edits](#native-event-edits) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
 

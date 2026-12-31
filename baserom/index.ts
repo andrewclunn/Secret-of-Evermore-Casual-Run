@@ -68,7 +68,8 @@ import expansionStrideF7 from "./expansion/stride-F7.ts"
 import graphicsMapPalettes from "./graphics/map-palettes.ts"
 import graphicsEquipmentIcon from "./graphics/equipment-icon.ts"
 import graphicsPortraitsAndPalettes from "./graphics/portraits-and-palettes.ts"
-import graphicsRaster from "./graphics/raster.ts"
+import graphicsRetiredDspRaster from "./graphics/raster.ts"
+import graphicsWindwalker from "./graphics/windwalker.ts"
 import graphicsTiles from "./graphics/tiles.ts"
 import mapsMarket from "./maps/market.ts"
 import mapsMetroplex from "./maps/metroplex.ts"
@@ -158,7 +159,8 @@ export default function modules(base: Buffer): Module[] {
     { name: "graphics/equipment-icon", patches: graphicsEquipmentIcon },
     { name: "graphics/map-palettes", patches: graphicsMapPalettes },
     { name: "graphics/portraits-and-palettes", patches: graphicsPortraitsAndPalettes },
-    { name: "graphics/raster", patches: graphicsRaster },
+    { name: "graphics/retired-dsp-raster", patches: graphicsRetiredDspRaster },
+    { name: "graphics/windwalker", patches: graphicsWindwalker },
     { name: "graphics/tiles", patches: graphicsTiles },
     { name: "maps/market", patches: mapsMarket },
     { name: "maps/metroplex", patches: mapsMetroplex },

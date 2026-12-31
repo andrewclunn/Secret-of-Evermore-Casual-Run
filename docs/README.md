@@ -56,6 +56,7 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Adjust Pyramid logic | [Doors and timeline resets](../baserom/pyramid/doors.ts), [stairs, SELECT and water jump](../baserom/pyramid/transitions.ts) |
 | Change a speaker or scene | [Professor](../baserom/events/professor.ts), [Blimp](../baserom/events/blimp.ts), [arena interruption](../baserom/events/arena.ts) |
 | Edit words or redirects | [Dialogue banks](../baserom/dialogue/), [message and pointer encoder](../src/text.ts), [menu descriptions](../baserom/menu/descriptions.ts) |
+| Windwalker/minimap | [Active native repair](../baserom/graphics/windwalker.ts); [withdrawn DSP-1 experiment](mappings.md#withdrawn-dsp-1-flight-experiment) |
 | Trace reused cartridge data | [Seven relocations](../baserom/maps/relocations.ts) read directly from the clean input |
 | Investigate raw data | [Expansion](../baserom/expansion/), [events](../baserom/events/), [engine](../baserom/engine/) and the [address-ordered 2.6 notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm) |
 

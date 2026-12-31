@@ -1,10 +1,12 @@
-import { hook, routine, type Instruction } from "../../src/cpu.ts"
+import { routine, type Instruction } from "../../src/cpu.ts"
 
-// The $006000 stream resembles DSP-1 commands 02 and 0A. See docs/mappings.md.
-// A static long-call scan finds only $F7EF0F -> $F7EC00 and
-// $C0C9CE -> $F7EF40. No entry to $F7EF00 or $F7EE00 was found;
-// indirect calls or actual hardware execution still require a runtime trace.
+// RETIRED v1.27–1.28 DSP-1 experiment. v1.29 restored native raster and yaw
+// after deterministic post-flight Ring/menu rendering corruption.
+// These preserved payloads have no active production hook. Do not reconnect
+// them or enable DSP-1; see docs/mappings.md#withdrawn-dsp-1-flight-experiment.
+// The live minimap initialization is in windwalker.ts, not part of this experiment.
 const port = 0x006000
+// Historical parameter/raster result workspace (not used by production flight).
 const firstLine = 0x7E32F6
 const rows = 224
 const rowBytes = 4
@@ -17,6 +19,7 @@ function copyPair(base: number): Instruction[] {
 }
 
 export default [
+  // v1.27: Parameter ($02) and Raster ($0A) generate four matrix words per scanline.
   routine(0xF7EC00, 0xF7ED3C, [
     ["PHP"], ["REP", 0x30], ["PHA"], ["PHX"], ["PHY"], ["SEP", 0x20],
     ...[2, 0, 0, 0, 0, 0x50, 0, 0x60, 0, 0, 2, 0].flatMap(send),
@@ -31,19 +34,16 @@ export default [
     ...Array<number>(8).fill(0x80).flatMap(send),
     ["REP", 0x30], ["PLY"], ["PLX"], ["PLA"], ["PLP"], ["JML", 0xC0D9F4],
   ]),
+  // v1.27: half-rate signed yaw integrator. Native yaw restored at $C0CE35.
   routine(0xF7EE00, 0xF7EE26, [
     ["LDA", 0x14B2], ["BMI", "negative"], ["LSR"], ["BRA", "apply"],
     "negative", ["EOR_imm", 0xFFFF], ["INC"], ["LSR"], ["EOR_imm", 0xFFFF], ["INC"],
     "apply", ["CLC"], ["ADC", 0x14B0], ["STA", 0x14B0], ["CLC"], ["ADC_imm", 0x80],
     ["AND_imm", 0xFF00], ["XBA"], ["STA_dp", 0xBB], ["JML", 0xC0CE49],
   ]),
+  // v1.28: restored native facing helper before calling the DSP renderer.
   routine(0xF7EF00, 0xF7EF13, [
     ["PHP"], ["REP", 0x20], ["LDA_dp", 0xBB], ["SEC"], ["SBC_imm", 0x40],
     ["AND_imm", 255], ["STA_dp", 0xBD], ["PLP"], ["JML", 0xF7EC00],
-  ]),
-  hook(0xC0C9CE, 0xF7EF40, 4),
-  routine(0xF7EF40, 0xF7EF51, [
-    ["JSL", 0x808F85], ["PHP"], ["REP", 0x20], ["PHA"], ["LDA_imm", 1],
-    ["STA", 0x0B1D], ["PLA"], ["PLP"], ["RTL"],
   ]),
 ]
