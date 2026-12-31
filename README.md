@@ -207,8 +207,7 @@ The features above are available in **2.7**. The following additions remain plan
 |---|---|
 | Completion-based unlocks for New Game Plus and earlier three-player access | Planned |
 | Return to Omnitopia by flying to it in the Windwalker | Planned |
-| Optional quest to obtain the Atom Smasher | Planned |
-| Repeatable end-game Colosseum challenges with rewards | Planned |
+| Four endgame Colosseum fights for Virtual Vest, Brainstorm, Virtual Glove and Atom Smasher; unlocked after Tiny awards the Diamond Eyes | Planned for 2.8 |
 | New music for expanded content | Planned |
 | Optional MSU-1 soundtrack support and higher-quality audio | Planned |
 | Additional Windwalker landmarks and navigation improvements | Planned |
