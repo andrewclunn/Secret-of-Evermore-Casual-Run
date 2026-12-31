@@ -16,8 +16,9 @@ Keep the TypeScript conversion byte-identical to Casual Run 2.6 until the mappin
 
 ## Deferred gameplay fixes and verification
 
-These are suspected issues or verification tasks. Reproduce the behavior in an emulator before deciding whether a fix is needed.
+These include confirmed bugs, suspected issues and verification tasks. Reproduce any unconfirmed behavior in an emulator before deciding whether a fix is needed.
 
+- [ ] **Dog repeatedly sniffs collected hidden items ([#7](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/issues/7), confirmed in 2.6).** In Prehistoria, the Dog continues sniffing after a successful pickup and rediscovers the spot after walking away. Leaving and re-entering the screen clears the behavior. Trace the source-object update and hidden-item completion state across the pickup wrapper (`$D2A461 → $F98000`), including the inserted sniff XP command (`$30 $FE`). These are investigation leads, not an established cause. Verify immediate cessation and no rediscovery until legitimate respawn, with no regression to item quantity, pickup flags or Dog XP; test other eras too. Reported with RetroArch 1.22.2 / SNES9x. [Pickups](baserom/events/pickups.ts) · [Sniff rewards](baserom/dog/sniff.ts)
 - [ ] **Skelesnail name.** Enemy record `$62` points to `$C46F77`, the final two letters of Mad Monk. The Skelesnail name starts at `$C46F7A`. Verify its on-screen name and correct the pointer if confirmed. [Characters](baserom/combat/characters.ts)
 - [ ] **Trade-good cap.** A full stack of 99 skips the increment but still sets success flag `$0490`. Check reward messages, pickup consumption and quantity changes at the cap. [Pickups](baserom/events/pickups.ts)
 - [ ] **Shared alchemy XP.** Check whether the family scan awards unintended additional experience to the original formula, including level-up boundaries and level 9. [Alchemy](baserom/progression/alchemy.ts)
