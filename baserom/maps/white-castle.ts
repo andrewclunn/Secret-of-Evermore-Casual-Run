@@ -1,6 +1,6 @@
 import { recordCount } from "./data/white-castle-records.ts"
 import { rows } from "./data/white-castle-rows.ts"
-import { encodeGrid, mapHeader, mapRecord, type MapGrid, type Trigger } from "../../src/maps.ts"
+import { encodeGrid, mapHeader, mapRecord, scrollMode, type MapGrid, type Trigger } from "../../src/maps.ts"
 
 // See docs/mappings.md#maps. Y1, X1, exclusive Y2, exclusive X2, script ID.
 export const steps: Trigger[] = [
@@ -48,7 +48,7 @@ const triggers = mapRecord(0x73, 0xFF3000,
   mapHeader(grid, {
     mainScreen: 0x17, subScreen: 0x00,
     colorMath: 0x00, colorMathWindow: 0x02,
-    dispatchSelector: 0, word0F84: 0, unreadWord: 0,
+    scrollMode: scrollMode.normal, cameraFlags: 0, unreadWord: 0,
   }),
   steps, actions, 185)
 

@@ -1,27 +1,42 @@
 import { little, write } from "./patch.ts"
+import { decodeCollisionWord } from "./collision.ts"
 
 // US directory and trigger layout: docs/mappings.md#maps.
 // Bounds include the top and left edges only. See $CFACCE–$CFAD09.
 export type Trigger = [y1: number, x1: number, y2: number, x2: number, script: number]
 
-// Native header reads at $D09019–$D09051. The final two words do
-// not yet have established gameplay meanings; do not default them.
+// Both native scroll dispatch tables have six entries ($D08E68/$D08E74).
+export const scrollMode = {
+  normal: 0,
+  bg1ActorRelativeMosaic: 1,
+  bg1Parallax: 2,
+  bg2Parallax: 3,
+  scanlineScroll28Columns: 4,
+  scanlineScroll32Columns: 5,
+} as const
+export const cameraFlag = { capYToMenuAnchor: 0x4000 } as const
+
+// Native header reads at $D09019–$D09051. Preserve unknown flag bits and the
+// skipped final word; their zero values in native US maps do not imply unused.
+
 export type MapDisplayHeader = {
   mainScreen: number       // $212C (TM)
   subScreen: number        // $212D (TS)
   colorMath: number        // $2131 (CGADSUB)
   colorMathWindow: number  // $2130 (CGWSEL)
-  dispatchSelector: number // $7E241F
-  word0F84: number         // written to $0F84
+  scrollMode: number       // $7E241F
+  cameraFlags: number      // $0F84; bit 14 limits automatic camera Y
   unreadWord: number       // skipped by this loader, not necessarily unused
 }
 
 export function mapHeader(grid: Pick<MapGrid, "originX" | "originY" | "width" | "height">, fields: MapDisplayHeader) {
+  if (!Number.isInteger(fields.scrollMode) || fields.scrollMode < 0 || fields.scrollMode > 5)
+    throw Error("Unknown native scroll mode")
   return [
     ...[grid.originX, grid.originY, grid.width, grid.height,
       fields.mainScreen, fields.subScreen, fields.colorMath, fields.colorMathWindow,
-      fields.dispatchSelector].flatMap(value => little(value, 1)),
-    ...little(fields.word0F84), ...little(fields.unreadWord),
+      fields.scrollMode].flatMap(value => little(value, 1)),
+    ...little(fields.cameraFlags), ...little(fields.unreadWord),
   ]
 }
 
@@ -42,11 +57,10 @@ export function decodeTilemapWord(word: number) {
 }
 
 export function decodeMapRecord([bg1, bg2, collision]: MapRecordWords) {
-  little(collision)
   return {
     bg1: decodeTilemapWord(bg1),
     bg2: decodeTilemapWord(bg2),
-    collision: { raw: collision, lowNibble: collision & 0x000F },
+    collision: decodeCollisionWord(collision),
   }
 }
 

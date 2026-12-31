@@ -35,11 +35,12 @@ test("named map header fields retain the exact relocated header bytes", () => {
     assert.deepEqual(map.default[1].data.slice(0, 13), [...header])
   }
   const fields = { mainScreen: 0x17, subScreen: 1, colorMath: 0x42, colorMathWindow: 2,
-    dispatchSelector: 3, word0F84: 0x1234, unreadWord: 0xABCD }
+    scrollMode: 3, cameraFlags: 0x1234, unreadWord: 0xABCD }
   assert.deepEqual(mapHeader(pyramid.grid, fields),
     [6, 13, 120, 73, 0x17, 1, 0x42, 2, 3, 0x34, 0x12, 0xCD, 0xAB])
   assert.throws(() => mapHeader(pyramid.grid, {...fields, mainScreen: 256}))
   assert.throws(() => mapHeader(pyramid.grid, {...fields, unreadWord: 65536}))
+  assert.throws(() => mapHeader(pyramid.grid, {...fields, scrollMode: 6}), /Unknown native scroll mode/)
 })
 
 test("map record separates layer attributes from contextual collision", () => {
@@ -50,7 +51,9 @@ test("map record separates layer attributes from contextual collision", () => {
   assert.deepEqual(decodeMapRecord([0x2C2E, 0x2904, 0x8D4A]), {
     bg1: { tile: 0x2E, palette: 3, priority: true, hFlip: false, vFlip: false },
     bg2: { tile: 0x104, palette: 2, priority: true, hFlip: false, vFlip: false },
-    collision: { raw: 0x8D4A, lowNibble: 10 },
+    collision: { raw: 0x8D4A, lowNibble: 10, level: 0, levelFree: true,
+      actorGroup: 13, actorRestriction: "none", priorityFlag: false,
+      terrainMotion: false, stepTrigger: false, actionTrigger: true, unknownBits: 0 },
   })
   assert.throws(() => decodeTilemapWord(-1))
   assert.throws(() => decodeTilemapWord(65536))

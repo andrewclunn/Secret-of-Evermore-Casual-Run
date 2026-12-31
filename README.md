@@ -188,7 +188,7 @@ npm run verify -- "path/to/Secret of Evermore (USA).sfc"
 
 The first command writes the ROM, IPS and an address map to `artifacts/`. The second rebuilds in memory and compares the ROM and IPS hashes against the current development baseline (approved issue #7 Test D plus the Skelesnail name correction). If you keep the clean dump as `base.sfc` in the project root, omit the path.
 
-To inspect a cell without a ROM, run `npm run map -- pyramid 25 61`. The [map guide](docs/mappings.md#grids) explains the reported record and trigger IDs.
+To inspect a cell without a ROM, run `npm run map -- pyramid 25 61`. The [map guide](docs/mappings.md#grids) explains the reported record and trigger IDs. To test the static foot shape with a supplied ROM and explicit actor/level context, use the [collision probe](docs/mappings.md#native-foot-profile-geometry).
 
 See the [editing guide](docs/README.md) for examples, tests, address conventions and porting notes. The [annotated ASM](Build/Secret_of_Evermore_Casual_Run_v2.6.asm) and [Python builder](Build/build.py) remain available to reproduce the original 2.6 release independently.
 

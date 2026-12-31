@@ -22,18 +22,35 @@ Offsets are relative to the map directory target, not the grid resource.
 
 | Offset | Field | Native consumer |
 | --- | --- | --- |
-| +0, +1 | Origin X/Y | `$D08FC8` loader; `$0F86/$0F88` |
+| +0, +1 | Origin X/Y | `$D08F80–$D08F8F` loader; `$0F86/$0F88` |
 | +2, +3 | Width/height in 16-pixel cells | `$08EE/$08F0` |
 | +4 | Main screen layer mask (TM) | `$D0901C → $212C`, also `$0F80` |
 | +5 | Subscreen layer mask (TS) | `$D09025 → $212D`, also `$0F81` |
 | +6 | Color math control (CGADSUB) | `$D0902E → $2131`, also `$0F82` |
 | +7 | Color math/window selection (CGWSEL) | `$D09037 → $2130`, also `$0F83` |
-| +8 | Map dispatch selector | `$D09040 → $7E241F`; indexed native calls at `$D092BC–$D092C2` and `$D09531–$D09537` |
-| +9–10 | Word stored in `$0F84` | `$D09046–$D0904A`; further purpose unresolved |
-| +11–12 | Word skipped by this loader | `$D0904D–$D0904E`; do not assume unused elsewhere |
+| +8 | Scroll/effect mode | `$D09040 → $7E241F`; see the six [scroll cases](#scroll-and-parallax-modes) |
+| +9–10 | Camera flags | `$D09046–$D0904A → $0F84`; bit 14 caps automatic camera Y at `$D09ECC–$D09EE1` |
+| +11–12 | Word skipped by this loader | `$D0904D–$D0904E`; all 127 native headers contain zero, purpose still unknown |
 | +13–14 | Step trigger list byte length | `$D0904F → $1062` |
 
-The [SNES PPU register reference](https://snes.nesdev.org/wiki/PPU_registers) documents the bit meanings of TM, TS, CGADSUB and CGWSEL. Pyramid sets `$17/$01/$42/$02` for these four fields; Market and White Castle set `$17/$00/$00/$02`. The other three fields are zero in all three relocated headers. The native dispatch cases and the two final words still require investigation.
+The [SNES PPU register reference](https://snes.nesdev.org/wiki/PPU_registers) documents the bit meanings of TM, TS, CGADSUB and CGWSEL. Pyramid sets `$17/$01/$42/$02` for these four fields; Market and White Castle set `$17/$00/$00/$02`. All three relocated headers select normal scrolling with both trailing words zero.
+
+### Scroll and parallax modes
+
+The US engine indexes two six-word dispatch tables in bank D0. The initialization call at `$D092C2` uses `$D08E74`; the position-update calls at `$D09537/$D09884` use `$D08E68`. The scroll shadows at `$010E/$0110` (BG1) and `$0112/$0114` (BG2) go to the PPU at `$C0834C–$C08379`. The named `scrollMode` constants preserve the selector in the [map header encoder](../src/maps.ts).
+
+| Mode | Initialization | Update | Confirmed effect | Native maps |
+| --- | --- | --- | --- | --- |
+| 0 | `$D09A81` | `$D09A98` | Both layers follow the scroll position | 118 |
+| 1 | `$D09AAA` | `$D09ACF` | BG1 follows a leader-relative offset; writes changing mosaic to `$2106` | `$4B` Oglin cave |
+| 2 | `$D09B3B` | `$D09B75` | BG1 parallax; initial scale bytes `$14/$14` | `$22/$31/$38/$41/$5B/$6A` |
+| 3 | `$D09B58` | `$D09B8E` | BG2 parallax; initial scale bytes `$0C/$0C` | None (native code available) |
+| 4 | `$D09BFF` | `$D09C9E` | 28-column fetch window, timed horizontal scroll updates in bands | `$1D` Nobilia arena |
+| 5 | `$D09C33` | `$D09D45` | 32-column fetch window, alternate horizontal scroll bands | `$52` top of Volcano |
+
+Modes 2 and 3 use the shared multiplication helper at `$D09BA7`. Mode 2 also makes the sprite positioning routine at `$CFC7E8–$CFC803` use BG1 scroll shadows for actors on level zero. Modes 4 and 5 install a timed callback at `$D09C3B` that writes BG1/BG2 horizontal scroll registers `$210D/$210F`; the two modes use different coefficient and position tables. The labels describe native code paths, not a claim that the visual effects were independently replayed here. See the [US room reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/room-reference.md#4-header-13-bytes) and [map movement/camera reference](https://github.com/maluramichael/secret-of-evermore-re/blob/40979e22b784d33ab4a0a87e7b8d65129bd7e8d2/docs/movement.md#camera-909e98) (PAL addresses differ).
+
+The first trailing word is named `cameraFlags`: on the automatic camera path, `$D09ECC` checks `$4000` and caps `$C1` at `$0617 - $60` before applying normal map bounds. The menu setup at `$CEA0F5–$CEA0FD` stores menu-owner Y minus 13 in `$0617`. The explicit scripted camera override bypasses this check. A scan of all 127 native US headers finds **both trailing words zero**; the second word remains `unreadWord` because this loader advances past it with two INYs. Do not infer other flag meanings or discard the field. No relocated header changes its value.
 
 ### Map palette families
 
@@ -68,12 +85,12 @@ The [grid encoder](../src/maps.ts) stores a row-major array of **record IDs**. T
 
 **How to check the layout in a debugger**
 
-1. At `$D08F63` the loader indexes the [native directory](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2870) by four times the map ID. Follow the reads through `$D08FC8`. The first two bytes go to `$0F86/$0F88`. Width and height go to `$08EE/$08F0`. The engine multiplies each dimension by 16 for pixel dimensions.
+1. At `$D08F63` the loader indexes the [native directory](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2870) by four times the map ID. Follow the reads through `$D08F80–$D08FC6`. The first two bytes go to `$0F86/$0F88`. Width and height go to `$08EE/$08F0`. The engine multiplies each dimension by 16 for pixel dimensions.
 2. At `$D09170–$D091A1` the game sets the destination bank to `$7F` and calls `$8C988D` for the grid and the following resource. The mirror at `$CC988D` reads a mode and decoded length. Mode zero copies the following words. An outer length precedes the mode byte and includes the three-byte inner header. For White Castle the five bytes at `$FF31AB` are `03 46 00 00 46`. Therefore the grid spans `$FF31B0–$FF77AF`. The old interpretation began one word too early.
 3. The next three bytes in each of these maps are `01 00 00`. The second block has its own length and mode. At `$D091AF–$D09250`, the routine divides the second decoded length by six and rearranges each six-byte entry into an eight-byte record, clearing the last word. The Market and Pyramid write uncompressed triples. The first two words are background tilemap entries; the third is a collision/movement word (see below).
 4. At `$CFAC83–$CFAD09`, the game selects the action or step list, shifts the probe coordinates right four bits and adds the header origin. Comparisons reject coordinates below the minimum or at/above the maximum. Action checks move the probe forward first. Supply the **probed cell** to the [inspector](../src/inspect-map.ts).
 
-Run `npm run map -- pyramid 25 61` without a ROM. In 2.6 this gives cell `$F04E21`, record 729 at `$F06A4D`, and step trigger `$0D98` at adjusted coordinates (31, 74). Another cell shares that record. Change the ID in one row to affect a single cell, or edit the record to affect all its uses. The inspector reports the sharing count, each layer’s tile index, palette, priority and flip flags, and the raw collision word. It does not simulate collision or game state.
+Run `npm run map -- pyramid 25 61` without a ROM. In 2.6 this gives cell `$F04E21`, record 729 at `$F06A4D`, and step trigger `$0D98` at adjusted coordinates (31, 74). Another cell shares that record. Change the ID in one row to affect a single cell, or edit the record to affect all its uses. The inspector reports the sharing count, each layer’s tile index, palette, priority and flip flags, and the decoded collision fields. The optional [static foot probe](#native-foot-profile-geometry) models only the native shape check, not game state.
 
 ### Record words
 
@@ -100,13 +117,57 @@ According to the [SNES tilemap format](https://snes.nesdev.org/wiki/Tilemaps), e
 
 The [inspector](../src/inspect-map.ts) decodes these fields without changing the stored words. For example, Pyramid (25, 61) uses `$101F $101F $101F`: both graphics entries select tile `$01F`, palette 4, without priority or flips. The third identical number is interpreted as collision data, not another graphics layer.
 
-**Collision is contextual.** The decoder at `$D09DE8–$D09E72` returns a value in the range 0–15. At `$D095CC–$D095EE`, a nonzero result selects coordinate-check tables at `$D097D5/$D097F5`. The decoder can return the low nibble (`$000F`), read it through the 16-word table at `$D09E73` when `$2000` is set (all 16 entries are zero in the clean US ROM and current development build), or return 0 or 15 when contextual tests intervene. It checks `$0100/$0F00` against actor selection via `$4C`, with comparisons to `$4E89/$4F37`; `$0040/$0030` participate in comparisons with `$44`. These are observed masks, not complete semantic definitions. The inspector therefore reports the raw word and low nibble rather than declaring walkability. Confirm the coordinate geometry, individual flag meanings and runtime actor state before modifying collision behavior.
+### Collision flags and actor context
+
+[collision.ts](../src/collision.ts) decodes the native record word and models the shape evaluator at `$D09DE8–$D09E72`. The [US collision reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md) and [PAL movement traces](https://github.com/maluramichael/secret-of-evermore-re/blob/40979e22b784d33ab4a0a87e7b8d65129bd7e8d2/docs/movement.md#cell-word-record-word-2) supply additional context. The following addresses and branch conditions were checked against the clean US ROM.
+
+| Mask | Native meaning / consumer |
+| --- | --- |
+| `$000F` | Shape index, or motion index when `$2000` is set |
+| `$0030` | Two-bit movement level (0–3); compares with actor level word at DP `$44` |
+| `$0040` | Level-transparent cell: uses its own shape on the same level, returns zero on other levels |
+| `$0080` | No meaning established; preserve |
+| `$0F00` | Actor/depth group; shape restrictions for groups 3, 5 and 7 |
+| `$1000` | Sprite depth/priority flag; native draw selection at `$CFC7A9` (also depends on group and level) |
+| `$2000` | Terrain motion; remaps shape on certain paths and changes pending movement in `$CFAD9F–$CFADAF` |
+| `$4000` | Step-on trigger gate, read at `$CFB07B`; absence resets the current script latch `$2429` |
+| `$8000` | Action-trigger gate in the cell in front of the Boy, read at `$CFCE43`; the native B-button path then searches the action trigger list |
+
+The shape evaluator treats group 3 as solid for actor offsets below `$4E89`, group 5 as solid for Dog (`$4F37`), and group 7 as solid for actor offsets at/above `$4E89`. The exact offset comparisons matter for additional actors in Casual Run. Other group values may have rendering or action effects: group 8 suppresses the native sprite path at `$CFC784`; group 4 selects a different priority mask at `$CFC7AF`; group 9 affects the post-action weapon branch at `$CFCE4E`. These are not additional shape gates.
+
+After the actor-group test, a level-transparent cell returns its nibble only for the matching level, otherwise zero. For an ordinary cell, the native decoder evaluates `(word - levelWord) & $30`. On zero it returns the nibble (if bit 13 is set, instead indexes the 16-word terrain table at `$D09E73`). On difference `$10` it permits only that terrain-table path; difference `$20` returns 15; difference `$30` returns 15 unless the actor's level word has bit 6, in which case it takes the matching-level path. All 16 terrain entries are zero in the native US ROM and current development ROM. Bit 13 alone is therefore not an unconditional promise of passability.
+
+The target-level routine at `$CFA946` updates DP `$44` before the shape check: bit 6 in the target keeps the actor's level and clears the actor's bit 6; terrain motion without bit 6 sets the destination level and actor bit 6. Otherwise ordinary level matching applies. See `$CFA91F–$CFA961`. The static helper takes **the post-level-check word**, not an assumed level from the target tile.
+
+### Native foot profile geometry
+
+The native foot test at `$D09561–$D09648` runs after the level check and returns carry set on success. It tests neighboring record shapes against two 16-entry pointer tables, `$D097D5` and `$D097F5`, whose words point into 22-byte profiles in bank D0. They encode thresholds for the actor's footprint, not literal 16×16 solid-pixel bitmaps. Shapes 4 and B share the profile pointers of 0; shape 0 bypasses the profile comparison. The profile bytes are read from the supplied ROM by [readCollisionTables](../src/collision.ts), rather than duplicated into the patch.
+
+For target pixel X/Y in the map (relative to the map's grid, not the trigger origin):
+
+1. With the default loader bounds, require `14 ≤ X < width×16−14` and `7 ≤ Y < height×16−7`. The loader establishes these at `$D08FD5–$D08FF2`.
+2. Begin in the row containing Y−3 and the column containing X−8. The row threshold index is `((Y−3) & 15) + 6`; the column threshold is `((X−8) & 15) + 16`.
+3. Resolve the left cell's blocking shape. If nonzero, compare its from-profile threshold with the column threshold. If from is greater or equal, skip both cells in that row; otherwise a to threshold greater or equal blocks.
+4. Test the right cell the same way, adding 16 to its profile thresholds, except that a passing comparison simply proceeds to the next row.
+5. Decrease the row threshold by 16 and advance the grid by one row until the threshold is negative. If no comparison blocked, the shape check succeeds.
+
+The inspector now shows the individual collision flags as well as each BG word. It can also evaluate this isolated native shape check using the edited static grid and the original profile tables:
+
+```sh
+npm run map -- pyramid 25 61 base.sfc --probe 8 8 0x4e89 0x10
+```
+
+The four probe arguments are pixel X/Y **within the selected cell**, actor WRAM offset and DP `$44` after the level check (hex or decimal). The example probes map pixel (408, 984) with Boy's address and level word `$10`. It reports the failing cell or success. This does not simulate runtime object stamps, actor collisions, changing bounds, level acceptance or the movement controller. The [collision tests](../test/collision.test.ts) verify native table pointers, bounds and evaluator behavior.
+
+For terrain motion, the native dispatch table at `$CFAF28` uses the low nibble when bit 13 is set and actor +$12 bit 2 is clear. Nibbles 1 and 2 invoke conditional stair shear at `$CFADB2/$CFADD1`; 8–F add the following signed deltas to the pending movement: N (0,−2), NE (+1,−1), E (+2,0), SE (+1,+1), NW (−1,−1), W (−2,0), SW (−1,+1), S (0,+2). Nibbles 0 and 3–7 take the ordinary movement path. See the [native motion reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md#6-drift-and-sliding--the-low-nibble-is-the-direction).
+
+The trigger inspector reports rectangle matches, not guaranteed events: the step/action gates above, actor state and trigger latch affect the actual dispatch. When editing trigger placement, inspect both the rectangle and the collision cells. The unclassified bit 7, complete sprite-priority effects and runtime interactions remain separate investigation tasks.
 
 ### White Castle compression
 
 Run `npm run map -- white-castle 104 9 base.sfc` with a clean unheadered US ROM. In 2.6, cell `$FF3B80` uses record 87 at `$7F48B8`. Its words are `$2C2E $2904 $8D4A`. Two cells share that record. The step trigger is `$149A`. Omit the ROM path to see the cell, sharing count and triggers alone.
 
-To change both cells, add `[87, [0x2C2E, 0x2904, 0x8D4A]],` to [changes](../baserom/maps/data/white-castle-records.ts) and edit the desired word. To change just one cell to another existing record, edit its ID in [the grid](../baserom/maps/data/white-castle-rows.ts). The first two words use the tilemap bit fields above; detailed collision flags remain open.
+To change both cells, add `[87, [0x2C2E, 0x2904, 0x8D4A]],` to [changes](../baserom/maps/data/white-castle-records.ts) and edit the desired word. To change just one cell to another existing record, edit its ID in [the grid](../baserom/maps/data/white-castle-rows.ts). The first two words use the tilemap bit fields above; see [collision flags](#collision-flags-and-actor-context) before editing the third word.
 
 | Location | How to read it |
 | --- | --- |
@@ -487,7 +548,7 @@ For a port, compare 56 callers to the indexed instructions in the clean ROM. Loc
 | [Window fragments](../baserom/dialogue/window-fragments.ts) | The active resolver returns at `$F7EA51`. The [neighboring bytes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41635-L41687) include palette writes and 43 words from `$F7EAAA` to `$F7EAFF`. All 43 match dialogue pointer IDs and have value 2 in the F7 stride table ([test](../test/engine-data.test.ts)). No direct long call to `$F7EA53` or long LDA/LDA,X read of the table start was found. | Identify the actual reader and the meaning of table value 2; correlation alone does not identify a style. |
 | [Raster routines](../baserom/graphics/raster.ts) | `$F7EC00` reads eight bytes per row for 224 rows and writes to `$7FD000` and `$7FD380`. Compare the [DSP-1 command layout](https://snes.nesdev.org/wiki/DSP-1) with [the stored sequence](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41790-L41999). | A scan for JSL/JML long targets (canonical and mirrored) finds only the jump at `$F7EF0F → $F7EC00` and the call at `$C0C9CE → $F7EF40`. No direct long caller of `$F7EF00/$F7EE00` was found. Trace indirect dispatch and hardware access before assuming execution. |
 | [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | All 2,174 populated offsets from `$04EF` onward match [dialogue pointers](../src/text.ts). The preceding 217 entries all contain 3. The [test](../test/engine-data.test.ts) checks the later offsets against the build. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
-| [Map record words and display header](#record-words) | BG1, BG2 and collision consumers are confirmed; four PPU header bytes and dispatch selector are named. | Resolve collision geometry/flag semantics, dispatch cases and the two final header words. Use the [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers) for hardware register fields; those do not establish collision behavior. |
+| [Map record words and display header](#record-words) | BG1, BG2, shape profiles, level/motion/trigger flags, six scroll modes and the camera flag are mapped. | Investigate the unused-in-native-headers final word, collision bit 7 and full sprite-priority behavior; verify the static shape probe with runtime movement and object stamps. See the [US collision reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md) and [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers). |
 | [Timeline routines](#timeline-initialization) | `$DA879A` calls `$FD8000`; nine named native flag states mapped. No direct call to `$FC801E` found. | Trace alternate entry and remaining unnamed flags/variables. |
 | [Disabled native calls and audio envelope bypass](#disabled-native-calls) | The BG3 window-frame writer, APU commands and SPC700 branch destination are confirmed in the US ROM. | Verify affected window styles, audible effects and event context in an emulator before changing suppression or the envelope bypass. |
 | [Native event edits](#native-event-edits) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
