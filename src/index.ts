@@ -1,14 +1,17 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs"
 import { build, digest, ips, link } from "./rom.ts"
 import modules from "../baserom/index.ts"
+import ringDetails from "../baserom/menu/ring-details.ts"
 
 const [command, path = "base.sfc"] = process.argv.slice(2)
-if (!["rebuild", "verify"].includes(command)) throw Error("Use rebuild or verify [clean.sfc]")
+if (!["rebuild", "verify", "ring-preview"].includes(command)) throw Error("Use rebuild, verify or ring-preview [clean.sfc]")
 const base = readFileSync(path)
-const layout = link(modules(base))
+const source = modules(base)
+if (command === "ring-preview") source.push({name: "menu/ring-details", patches: ringDetails})
+const layout = link(source)
 const rom = build(base, layout)
 const patch = ips(base, rom)
-const stem = "Secret_of_Evermore_Casual_Run_v2.7"
+const stem = command === "ring-preview" ? "SoE-Casual-Run-2.8-Ring-Preview-01" : "Secret_of_Evermore_Casual_Run_v2.7"
 console.log("ROM SHA-256", digest(rom))
 if (command === "verify") {
   // Release 2.7 is approved Test D plus the native Skelesnail name fix.

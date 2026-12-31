@@ -173,6 +173,13 @@ export function routine(start: number, end: number, code: Instruction[]) {
   return write(start, ...bytes)
 }
 
+// For new expansion-bank routines: enforce an explicit maximum reserved extent.
+export function boundedRoutine(start: number, limit: number, code: Instruction[]) {
+  const end = start + code.reduce((n, line) => n + (typeof line === "string" ? 0 : 1 + modes[line[0]][1]), 0)
+  if (end > limit) throw Error("Expansion routine exceeds reserved slot")
+  return routine(start, end, code)
+}
+
 export function hook(site: number, target: number, size: number, jump: "JSL" | "JML" = "JSL") {
   const bytes = op(site, jump, target).data
   if (!Number.isInteger(size) || size < bytes.length || (site >>> 16) !== ((site + size - 1) >>> 16))
