@@ -1,6 +1,6 @@
 # TODO
 
-Keep the TypeScript conversion byte-identical to Casual Run 2.6 until the mapping pass is complete. Defer gameplay changes to separate commits after investigation. See the [mapping guide](docs/mappings.md#unresolved) for addresses, evidence and external references.
+The TypeScript conversion reproduced Casual Run 2.6 before the first intentional gameplay fix. Keep development builds reproducible; make gameplay changes in separate commits after investigation. See the [mapping guide](docs/mappings.md#unresolved) for addresses, evidence and external references.
 
 ## Remaining ROM mappings
 
@@ -16,7 +16,7 @@ Keep the TypeScript conversion byte-identical to Casual Run 2.6 until the mappin
 
 ## Deferred gameplay fixes and verification
 
-These are suspected issues or verification tasks. Reproduce the behavior in an emulator before deciding whether a fix is needed.
+These include confirmed bugs, suspected issues and verification tasks. Reproduce any unconfirmed behavior in an emulator before deciding whether a fix is needed.
 
 - [ ] **Skelesnail name.** Enemy record `$62` points to `$C46F77`, the final two letters of Mad Monk. The Skelesnail name starts at `$C46F7A`. Verify its on-screen name and correct the pointer if confirmed. [Characters](baserom/combat/characters.ts)
 - [ ] **Trade-good cap.** A full stack of 99 skips the increment but still sets success flag `$0490`. Check reward messages, pickup consumption and quantity changes at the cap. [Pickups](baserom/events/pickups.ts)
@@ -28,11 +28,16 @@ These are suspected issues or verification tasks. Reproduce the behavior in an e
 - [ ] **Player 3 palette conflicts.** Test reflection formation, dismissal, palette restoration and Dog form changes together. [Portraits and palettes](baserom/graphics/portraits-and-palettes.ts) · [Actors](baserom/reflection/actors.ts)
 - [ ] **Player 3 cutscene interactions.** Test reflection behavior and controller ownership through cutscenes, map transitions and menu prompts. [Actor selection](baserom/controls/actor-selection.ts) · [Menu input](baserom/controls/menu-input.ts)
 
+## Resolved in development
+
+- [x] **Dog repeatedly sniffs collected hidden items ([#7](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/issues/7)).** Test builds disabling doubled pickups, sniff XP or both all reproduced the bug. Drew manually verified Test D, restoring the native success skip from two to seven bytes at `$F98043`. Integrated as `skip(7)` in [pickups.ts](baserom/events/pickups.ts); the regression test checks the branch paths and both bonuses are retained.
+- [ ] Additional pickup regression QA: inventory cap (failed pickup), no rediscovery before legitimate respawn, correct quantity and Dog XP, and other eras.
+
 ## Already resolved in 2.6
 
 Keep these as regression checks, not open gameplay fixes: Pyramid staircase character switching, pressure-panel door persistence and NG+ reset, the reverse water jump, the Blimp ingredient-shop theme and the NG+ arena-announcer theme.
 
 ## Verification
 
-- [ ] Continue running `npm run verify`, `npm test` (with `SOE_ROM` for ROM-backed checks) and `npm run type-check` during conversion.
-- [ ] Complete emulator QA before changing the verified 2.6 gameplay baseline.
+- [ ] Continue running `npm run verify`, `npm test` (with `SOE_ROM` for ROM-backed checks) and `npm run type-check` during development.
+- [ ] Complete emulator QA before promoting the development baseline to a new release.

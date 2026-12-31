@@ -54,10 +54,13 @@ export default [
     ...when(isIngredient(noExtra), setWord(extra, 1)),
     ...globalScript(0x3E),
     ...when([0x85, ...little(success)], [
-      ...globalScript(0x3F), ...when(isIngredient(), [0x30, 0xFE]), ...skip(2),
+      ...globalScript(0x3F), ...when(isIngredient(), [0x30, 0xFE]),
+      // Skip the failure script AND its source-object state update, as at $D2A46B.
+      ...skip(7), // #7: do not reactivate a collected sniff target
     ]),
     ...globalScript(0x41),
-    0x5C, 0x88, ...offset(0x2395), 0xB0, 0xBD, // update the source object
+    0x5C, 0x88, ...offset(0x2395), 0xB0, // update the source object on failure
+    0xBD, // restore Boy control on both paths
     ...setWord(extra, 0), end),
 
   write(0xD2A538, ...call(enemy), end),

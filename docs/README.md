@@ -4,7 +4,7 @@ Start in [baserom/index.ts](../baserom/index.ts). It lists every active module. 
 
 This follows the feature folders and TypeScript workflow of [Gaia and Time](https://github.com/Azarem/gaia-iog-baserom/tree/drew/gaia-and-time). Evermore has its own event VM, text format and memory map. The project uses a small Evermore-specific linker and instruction encoder. There is no Gaia Core dependency or full-game extraction step.
 
-## Reproduce 2.6
+## Build and verify the current development version
 
 Use Node.js 24 or newer. Save your unheadered USA dump as `base.sfc` in the repository root, or append `-- "path/to/clean.sfc"` to either npm build command.
 
@@ -16,11 +16,12 @@ npm run verify
 | Image | Bytes | SHA-256 |
 | --- | ---: | --- |
 | Clean USA | 3,145,728 | `17c864a76d498feb6479eee8e7d6807b951c66225033228622bb66754baab1db` |
-| Approved 2.6 | 4,194,304 | `4efb07eb3fd2a4d11bd31a6b05367d5bbdd65ddf145a14603c9752687569c447` |
+| Published 2.6 (historical) | 4,194,304 | `4efb07eb3fd2a4d11bd31a6b05367d5bbdd65ddf145a14603c9752687569c447` |
+| Approved issue #7 Test D (development) | 4,194,304 | `6ed74b0ce7c78eae1f81679d4963f0a4f7d3709a887dfc72a56a6f125c892abf` |
 
-`npm run build` is an alias for `rebuild`. Each rebuild replaces the local `.sfc`, `.ips` and `.tsv` under `artifacts/Secret_of_Evermore_Casual_Run_v2.6` with the corresponding extension. The TSV lists CPU address, file offset, decimal length and module. Keep ROMs and external audio assets local. Distribute only the patch.
+`npm run build` is an alias for `rebuild`. Each rebuild replaces the local `.sfc`, `.ips` and `.tsv` under `artifacts/Secret_of_Evermore_Casual_Run_v2.6.1-dev` with the corresponding extension. The TSV lists CPU address, file offset, decimal length and module. Keep ROMs and external audio assets local. Distribute only the patch.
 
-`verify` compares the rebuilt ROM hash and every IPS byte with the release. It should fail after an intentional gameplay change. Use `npm test` for ROM-free checks. Install development tools with `npm ci` before running `npm run type-check`. For an independent historical build use `python Build/build.py base.sfc Secret_of_Evermore_Casual_Run_reference.sfc`.
+`verify` compares the rebuilt ROM and generated IPS SHA-256 hashes with the approved Test D development baseline. It should fail after any subsequent intentional gameplay change. The published 2.6 IPS and legacy ASM remain unchanged; check out commit `34f3c5a` to reproduce the byte-identical 2.6 TypeScript build. Use `npm test` for ROM-free checks. Install development tools with `npm ci` before running `npm run type-check`. For an independent historical build use `python Build/build.py base.sfc Secret_of_Evermore_Casual_Run_reference.sfc`.
 
 ## Find the source
 
