@@ -374,7 +374,7 @@ Both recovered init bodies first write **a word** at `$2356` with value 1. The a
 
 ### Native SRAM save slots
 
-The save menu scripts are separate from the native cartridge RAM writer. [US SRAM layout](../src/sram.ts) records the slot directory, transfers, actor operands, checksum and selected fields; [read-only inspector](../src/inspect-save.ts) accepts a raw 8 KiB US SRAM file. This section cross-checks and extends the [Secret of Evermore SRAM Format guide by John David Ratliff (emuWorks)](https://wiki.superfamicom.org/secret-of-evermore-sram-format), including the checksum originally documented by phonymike. Use that reference for individual ingredient, inventory and formula IDs not yet decoded here. See also [SNES memory mapping](https://snes.nesdev.org/wiki/HiROM), [DMA registers](https://snes.nesdev.org/wiki/DMA_registers) and [WRAM data-port registers](https://snes.nesdev.org/wiki/MMIO_registers).
+The save menu scripts are separate from the native cartridge RAM writer. [US SRAM layout](../src/sram.ts) records the slot directory, transfers, actor operands, checksum and selected fields; [read-only inspector](../src/inspect-save.ts) accepts a raw 8 KiB US SRAM file. This section cross-checks and extends the [Secret of Evermore SRAM Format guide by John David Ratliff (emuWorks)](https://wiki.superfamicom.org/secret-of-evermore-sram-format), including the checksum originally documented by phonymike. The [inventory and progression mapping](#saved-inventory-and-progression) below cross-checks its individual fields against US code and corrects several offset/width ambiguities. See also [SNES memory mapping](https://snes.nesdev.org/wiki/HiROM), [DMA registers](https://snes.nesdev.org/wiki/DMA_registers) and [WRAM data-port registers](https://snes.nesdev.org/wiki/MMIO_registers).
 
 #### Slot addresses and validity
 
@@ -418,15 +418,61 @@ All remaining payload bytes from + `$0F0` through + `$330` are covered by six ch
 | Slot range (inclusive) | Bytes | WRAM range | Save / restore transfer | Contents |
 | --- | ---: | --- | --- | --- |
 | `$0F0–$154` | `$65` | `$0ABA–$0B1E` | `$CDB341 / $CDB6A1` | Equipped weapon, money, current map, weapon progression and adjacent state |
-| `$155–$1F6` | `$A2` | `$2F52–$2FF3` | `$CDB372 / $CDB6D5` | Alchemy progress and levels plus adjacent state |
+| `$155–$1F6` | `$A2` | `$2F52–$2FF3` | `$CDB372 / $CDB6D5` | Alchemy progress, levels and per-ingredient use counters |
 | `$1F7–$288` | `$92` | `$2258–$22E9` | `$CDB3A3 / $CDB705` | Persistent event flags |
 | `$289–$2E4` | `$5C` | `$22FF–$235A` | `$CDB3D4 / $CDB736` | Ingredients, inventory and additional state |
 | `$2E5–$310` | `$2C` | `$2361–$238C` | `$CDB405 / $CDB767` | Dog form and persistent scene state |
-| `$311–$330` | `$20` | `$2513–$2532` | `$CDB436 / $CDB798` | Additional inventory/state counters |
+| `$311–$330` | `$20` | `$2513–$2532` | `$CDB436 / $CDB798` | Market timer state and thirteen trade-good words |
 
 The first transfer addresses low WRAM via bank `$00`; the other five use bank `$7E`. These are the exact copied ranges, not claims that every byte has an identified purpose. The [alchemy progression mapping](#alchemy-families) names `$2F52/$2F98`, and the [timeline mapping](#timeline-ram-fields-and-landing-sites) identifies several scene words in the saved ranges. The upstream SRAM format guide identifies currency values at slot + `$0FC/$0FF/$102/$105` (24-bit each), and the native restore maps those to `$0AC6/$0AC9/$0ACC/$0ACF`.
 
 **Persistence boundary:** flag IDs `$0000–$048F` map into the saved range (`$2258–$22E9`). The next `$15` WRAM bytes (`$22EA–$22FE`) are skipped by the DMA writer and restore. Thus the four newly named timeline flags (`$04A5/$04B0/$04CE/$04CF`), credits bit `$04D0` and pickup-success bit `$0490` are not persisted by those transfers; the flag `$048C` (used by the NG+ reset paths) is in the saved region. The native restore explicitly sets `$04B0` outside the saved region. Do not assume that state in the gap is retained across saves or is unused by gameplay.
+
+#### Saved inventory and progression
+
+These fields are part of the six existing DMA transfers, not additional save routines. Slot offsets are relative to the start of **one** slot, including its checksum. [savedFields](../src/sram.ts) and the inventory descriptors preserve the actual widths and reuse the hack's existing weapon, formula, ingredient and trade-good IDs.
+
+| Field | Slot offset / size | WRAM |
+| --- | --- | --- |
+| Dog collar, Boy body armor, helmet, armwear | `$0F4/$0F6/$0F8/$0FA`, four words | `$0ABE/$0AC0/$0AC2/$0AC4` |
+| Equipped alchemy selection slots | `$108–$110`, nine bytes | `$0AD2–$0ADA` |
+| Weapon attack skill | `$113 + weapon ID`, word | `$0ADD + weapon ID` |
+| Dog attack skill | `$13D`, word | `$0B07` |
+| Formula progress / level | `$155/$19B + formula ID`, words | `$2F52/$2F98 + formula ID` |
+| Ingredient-use counters | `$1E1–$1F6`, 22 bytes | `$2FDE–$2FF3` |
+| Learned formula flags | `$1F7–$1FB`, first 35 bits | `$2258–$225C` |
+| Weapon ownership flags | `$279–$27A`, bits 1–13 of word | `$22DA/$22DB` |
+| Ingredients | `$289–$29E`, 22 bytes | `$22FF–$2314` |
+| Consumables | `$29F–$2A6`, eight bytes | `$2315–$231C` |
+| Armor inventory | `$2A7–$2CE`, 40 bytes | `$231D–$2344` |
+| Bazooka ammunition | `$2CF–$2D1`, three bytes | `$2345–$2347` |
+| Market timer start / derived time stage | `$311/$313`, words | `$2513/$2515` |
+| Trade goods, including exhibition ticket | `$315–$32E`, 13 words | `$2517–$2530` |
+
+**Equipment and attack levels.** The four equipped armor words are bank-C4 **record offsets**, not shop IDs, inventory indices or quantity bytes; the native defense consumers at `$CF84B7/$CF84C1/$CF84CB/$CF8643` read the pointed-to records. See [armor record words](#armor-record-words). Weapon IDs increment by two; ownership bit index is ID / 2, e.g. Bone Crusher bit 1. The status and weapon menus read the flag word at `$CD8C37/$CE8CA6`. The 12 melee weapon records use packed skill words: low byte is raw progress, high byte is attack level. The Dog's skill uses the same format. Native `$CF8051–$CF807D` initializes the Dog and weapon skill words through ID $18 to `$0100`. `$CF973E–$CF9763` skips the $1A weapon ID and stops ordinary progression at `$0300`; below `$0200` the native increment is four, otherwise two. The Dog path at `$CF97C0–$CF97D5` increments by two. Status formatters at `$CD8C7D–$CD8C97` and `$CDAE12–$CDAE2C` compute the visible percentage as `floor(rawProgress × 100 / 256)`. Casual Run modifies award frequency elsewhere; the stored format is retained.
+
+The older SRAM reference lists overlapping offsets for Lance/Laser Lance. The native index establishes Lance at slot +$129/$12A and Laser Lance at +$12B/$12C (progress/level respectively). The inspector reports ownership for the Bazooka but no inferred skill entry for its ammunition variants. The neighboring $0ABC word, other weapon-region bytes and actor stat words remain unclassified.
+
+**Alchemy.** The native selector at `$D1CC15–$D1CC24` fills nine equipped entries with $FF, and `$D1CC90–$D1CCAA` inserts a formula offset into the first free entry scanning from index 8. `$D1CCAB–$D1CCC2` removes an entry and shifts the preceding ones. `$D1CC25–$D1CC58` checks the learned bit indexed by formula number, while `$D1CC59–$D1CC8F` scans exactly 35 learned bits and returns the corresponding even formula ID. `$D1CD45–$D1CD5B` reads the level word and adds the level-specific tick to the progress word, and `$D1CD8D–$D1CDC9` handles the native level-up/reset. The [Casual Run shared award](#alchemy-families) retains these two word arrays. The previously unidentified reserved formula ID $28 has a native name pointer at `$C45D31 → $C46892`, identifying it as Laser, consistent with the [older guide's unused formula entry](https://wiki.superfamicom.org/secret-of-evermore-sram-format#alchemy-inventory). Preserve the slot and family tag, without assuming it is obtainable.
+
+The final 22 bytes of this DMA region are **ingredient-use counters**, not formula levels or recipe ownership. At `$D1CDD1–$D1CE2B`, the native cast loads the two ingredient indices and quantities from the four-byte recipe at `$C4601F + 2 × formulaID`; for each index it adds consumed quantity to `$2FDE + index` in 8-bit mode and subtracts it from `$22FF + index`. The counter can wrap at 256; it is not necessarily a lifetime total and other paths, such as the direct decrement at `$D1CE91–$D1CE9E`, do not update it. The inspector exposes raw counters. The family toggle `$253D` is outside the saved ranges, so it is not directly persisted by these native transfers.
+
+**Inventory quantities.** The native prize VM uses byte writes for the ingredient, consumable and armor regions. All 22 ingredient branches beginning at `$D2A76E` were checked against the native ingredient shop directory at `$C45B10 + 2 × inventoryIndex`, whose menu records store their inventory index at +6; the quantity display reads `$22FF + index` at `$CEA923`. Most ingredient prize IDs map directly by subtracting $0200, but the following two are reversed:
+
+| Ingredient | Prize ID | Inventory index | WRAM | Slot byte |
+| --- | --- | --- | --- | --- |
+| Mushroom | $0206 | 5 | $2304 | $28E |
+| Mud Pepper | $0205 | 6 | $2305 | $28F |
+
+`$D2AA5D` tests the Mushroom prize and writes $2304; `$D2AA2F` tests Mud Pepper and writes $2305 (the latter is the native special pickup branch patched in [pickups.ts](../baserom/events/pickups.ts)). This explains why a lookup by prize ID alone would report the two quantities incorrectly.
+
+The eight consumable branches at `$D2A5E1–$D2A753` check IDs $0800–$0807 and write $2315 + (ID−$0800). The armor branches at `$D2AB92–$D2B104` check IDs $0401–$0428 and write $231D + (ID−$0401); the native $0424 branch is repeated, without adding an extra inventory slot. The native ammunition selection at `$CE9A3B–$CE9A73` tests all three byte quantities, and `$D08326–$D08338` decrements the chosen byte; names are associated with weapon records $1A/$1C/$1E. See [native prize IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L656-L737) for name/index conventions.
+
+**Market data.** The native [market script](https://github.com/black-sliver/SoEScriptDumper/tree/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2) stores the low game-timer word to $2513 at `$D6B6C2`. A separate script at `$D2CC6C` compares elapsed time against thresholds and writes stages to $2515. These are saved timing values, not item counts; the UI's exact time reconstruction after loading still needs runtime verification.
+
+The 13 trade-good counters are **16-bit**, at `$2517 + 2 × index` (slot + `$315 + 2 × index`). The native menu reader `$CCBECB` reads words and increments twice at `$CCBEF8–$CCBEF9`; `$CCC423–$CCC431` sums the same thirteen words. The script at `$D6AA0E` deducts a word from $251F, and `$D8C0FA` increments the ticket word at $252F. Therefore Beads are at slot +$317, not +$316 as listed in the older guide; the last ticket starts at +$32D, not +$321. The [Casual Run drops](../baserom/combat/loot.ts) write the low bytes of the 12 awarded goods, but the native market operates on full words. Preserve the two-byte stride even when the legitimate quantity is limited to 99. The ticket is not included in the custom enemy loot prize namespace. The trailing $2531–$2532 word has not been assigned a meaning.
+
+The [ROM-backed tests](../test/sram.test.ts) check all 22 ingredient, 8 consumable and 40 armor prize branches, the duplicate armor case, ingredient menu record indices, native skill/recipe code and the market stride. Synthetic checksum-valid slots distinguish the two ingredient indices, the full formula/market widths, ownership bits and empty equipped entries. This is still a static map; it does not establish what happens to unclassified actor fields or event flags during an actual save/load transition.
 
 #### US checksum and read-only inspection
 
@@ -438,7 +484,7 @@ The [TypeScript implementation](../src/sram.ts) follows the US native instructio
 npm run save:inspect -- "path/to/game.srm"
 ```
 
-It reports slot checksums and, for matching slots, the label, actual map ID, selected weapon, Dog form, names, HP, levels, experience and currencies. A matching checksum does not guarantee semantic validity; a non-terminated string is reported as null. No actual emulator-produced SRAM sample has been tested yet. Save states and non-US checksums are out of scope.
+It reports slot checksums and, for matching slots, the label, actual map ID, selected weapon, Dog form, names, HP, levels, experience, currencies, equipped armor record offsets, formula selection/ownership and progress, weapon skill and ownership, ingredient counts/use counters, consumables, armor and ammunition counts, trade-good words and market timing fields. All decoded entries are included, including zero counts; the inspector does not clamp quantities or repair inconsistent values. A matching checksum does not guarantee semantic validity; a non-terminated string is reported as null. No actual emulator-produced SRAM sample has been tested yet. Save states and non-US checksums are out of scope.
 
 ## Dialogue
 
@@ -636,7 +682,7 @@ The uncompressed 8×8 sprite directory uses offsets from `$D10000`. The resource
 
 ### Alchemy families
 
-[Alchemy sharing](../baserom/progression/alchemy.ts) stores one tag word per formula at `$C57530 + offset`. The [formula list](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L762-L781) uses even offsets from `$00` through `$44` and skips `$28`. Keep that slot in the table so Levitate stays at `$2A`. To move a formula to a different family, edit the number beside its name without reordering the rows. Atlas and Barrier both use family 1, which selects tag `$A100` and mask `$01`.
+[Alchemy sharing](../baserom/progression/alchemy.ts) stores one tag word per formula at `$C57530 + offset`. The [formula list](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L762-L781) uses even offsets from `$00` through `$44`; the upstream list skips `$28`, whose native name pointer identifies the reserved Laser slot. Keep that slot in the table so Levitate stays at `$2A`. To move a formula to a different family, edit the number beside its name without reordering the rows. Atlas and Barrier both use family 1, which selects tag `$A100` and mask `$01`.
 
 1. `$D1CDC6` calls `$F60000`. A zero input goes to `$C57610`. The nonzero path checks level 9, stores the incoming progress and toggles the family bit at `$253D`.
 2. When the bit returns to zero the scan compares all 35 tags. It calls `$C57680` for each match, including the original slot.
@@ -787,7 +833,7 @@ Native Windwalker setup at `$C0C9CE` originally called `$808F85`. The surviving 
 | [Window fragments](#retired-dialogue-dispatcher) | `$F7EA52–$F7EAA9` exactly matches the superseded v1.22 theme bridge tail. All 43 encoded TEXT operands from `$F7EAAA–$F7EAFF` have upper-left speaker class 2. | Identify the preceding `$F7E9E6–$F7E9FF` fragment and the separate 43-word list's original reader, if any. |
 | [Bank F7](#retired-dialogue-dispatcher) `$F7700F–$F7932B` | Historical reader and classes recovered. All 2,174 populated offsets from `$04EF` onward match relocated dialogue pointers; the earlier 217 entries all contain lower narration class 3. | Watch for unexpected reads during emulator QA; do not reclaim until confirmed inert. |
 | [Map record words and display header](#record-words) | BG1, BG2, shape profiles, level/motion/trigger flags, six scroll modes, camera target/flag lifecycle and ordinary sprite depth/sort/attribute rules are mapped. | Investigate other camera flag bits, bit 14 setters, skipped header word and collision bit 7; verify the shape and sprite rules with runtime movement, object stamps and rendering. See the [US collision reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md) and [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers). |
-| [Native SRAM](#native-sram-save-slots) | Four slots, all six DMA regions, named actor fields, map ID, menu and checksum paths recovered; read-only inspector and native checksum tests. | Verify absolute bank-$30 actor operands with emulator traces, document remaining saved fields and test real SRAM samples. |
+| [Native SRAM](#native-sram-save-slots) | Four slots, all six DMA regions, named actor fields, map ID, menu and checksum paths recovered; inventory, equipment, progression, ingredient usage and market words mapped; read-only inspector and native tests. | Verify absolute bank-$30 actor operands with emulator traces, identify remaining actor and scene fields, and test real SRAM samples. |
 | [Timeline routines](#timeline-initialization) | Recovered active post-Mungola entry, 24 named initializer flags (including scene follow-up, save restore and outro selectors), two byte/landing-state variables, site words and Omnitopia control codes. Earlier entry-hook approach was superseded; no direct caller to `$FC801E` found. | Trace any indirect alternate entry and verify the complete scene-follow-up/alternate-lab lifecycle (`$04A5/$04CF`) at runtime; keep differing initializer behavior until emulator QA. |
 | [Disabled native calls and audio envelope bypass](#disabled-native-calls) | The BG3 window-frame writer, APU commands and SPC700 branch destination are confirmed in the US ROM. | Verify affected window styles, audible effects and event context in an emulator before changing suppression or the envelope bypass. |
 | [Native event edits](#native-event-edits) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |

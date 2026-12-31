@@ -34,7 +34,7 @@ See the [ROM mapping guide](mappings.md) for address calculations, upstream deco
 | Find a former D2–DB bank edit | [Native event guide](mappings.md#native-event-edits), [scene conditions](../baserom/events/native-scenes.ts) and [mansion exterior](../baserom/events/mansion-exterior.ts) |
 | Change prices or inventory comparisons | [Shop and market prices](../baserom/events/prices.ts) and [loot and hut limits](../baserom/events/inventory-limits.ts) |
 | Change the bead deal or save dialogue | [Shops and save points](mappings.md#shops-and-save-points) |
-| Trace native save slots and persistent event flags | [SRAM layout](mappings.md#native-sram-save-slots), [TypeScript mapping](../src/sram.ts) and read-only `npm run save:inspect -- game.srm` |
+| Trace native save slots, inventory, progression and persistent event flags | [SRAM layout](mappings.md#native-sram-save-slots), [saved inventory](mappings.md#saved-inventory-and-progression), [TypeScript mapping](../src/sram.ts) and read-only `npm run save:inspect -- game.srm` |
 | Change shared formula growth | [Alchemy family table](mappings.md#alchemy-families) |
 | Edit 16×16 graphics | [Tile IDs and pixel format](mappings.md#tiles) |
 | Edit level thresholds | [Boy, Dog and alchemy progression](../baserom/progression/experience.ts) |

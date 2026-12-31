@@ -1,3 +1,7 @@
+import { ingredients, goods } from "../baserom/combat/loot.ts"
+import { weapons, helmets, armwear } from "../baserom/combat/equipment.ts"
+import { formulas } from "../baserom/progression/alchemy.ts"
+
 // Native US SRAM, separate from the cartridge ROM address space.
 // See docs/mappings.md#native-sram-save-slots. No ROM writes depend on this map.
 export const nativeSave = {
@@ -13,11 +17,11 @@ export const nativeSave = {
 // low 8 KiB are WRAM mirrors; these entries give the canonical WRAM address.
 export const savedBlocks = [
   { offset: 0x0F0, length: 0x65, wram: 0x7E0ABA, write: 0xCDB341, restore: 0xCDB6A1, name: "Equipment, money, map and weapon progress" },
-  { offset: 0x155, length: 0xA2, wram: 0x7E2F52, write: 0xCDB372, restore: 0xCDB6D5, name: "Alchemy progress/level and adjacent state" },
+  { offset: 0x155, length: 0xA2, wram: 0x7E2F52, write: 0xCDB372, restore: 0xCDB6D5, name: "Alchemy progress, levels and ingredient-use counters" },
   { offset: 0x1F7, length: 0x92, wram: 0x7E2258, write: 0xCDB3A3, restore: 0xCDB705, name: "Persistent event flags" },
   { offset: 0x289, length: 0x5C, wram: 0x7E22FF, write: 0xCDB3D4, restore: 0xCDB736, name: "Ingredient and inventory state" },
   { offset: 0x2E5, length: 0x2C, wram: 0x7E2361, write: 0xCDB405, restore: 0xCDB767, name: "Persistent scene words (including Dog form)" },
-  { offset: 0x311, length: 0x20, wram: 0x7E2513, write: 0xCDB436, restore: 0xCDB798, name: "Additional inventory/state counters" },
+  { offset: 0x311, length: 0x20, wram: 0x7E2513, write: 0xCDB436, restore: 0xCDB798, name: "Market state and 16-bit trade-good counts" },
 ] as const
 
 export const savedNames = {
@@ -60,7 +64,83 @@ export const savedFields = {
   dogHp: 0x0AF, dogMaxHp: 0x0CF, dogExperience: 0x0DB, dogLevel: 0x0DE,
   weapon: 0x0F0, talons: 0x0FC, jewels: 0x0FF, goldCoins: 0x102, credits: 0x105,
   map: 0x111, dogForm: 0x2E7,
+  dogCollarRecord: 0x0F4, bodyArmorRecord: 0x0F6, helmetRecord: 0x0F8, armwearRecord: 0x0FA,
+  equippedAlchemy: 0x108, weaponSkill: 0x113, dogAttackSkill: 0x13D,
+  formulaProgress: 0x155, formulaLevel: 0x19B, ingredientUse: 0x1E1,
+  formulaFlags: 0x1F7, weaponFlags: 0x279,
+  ingredients: 0x289, consumables: 0x29F, armor: 0x2A7,
+  ammo: 0x2CF, marketTimerStart: 0x311, marketTimeStage: 0x313, marketTradeGoods: 0x315,
 } as const
+
+// Prize IDs and storage indices are separate namespaces: the native award
+// branches specifically swap the $0205/$0206 indices.
+export const ingredientInventory = Object.entries(ingredients).map(([name, prizeId]) => {
+  const index = prizeId === ingredients.mudPepper ? 6 : prizeId === ingredients.mushroom ? 5 : prizeId - 0x0200
+  return { name, prizeId, index, wram: 0x7E22FF + index, offset: savedFields.ingredients + index }
+}).sort((a, b) => a.index - b.index)
+
+export const tradeGoodsInventory = [
+  ...Object.entries(goods).map(([name, [prizeId, ram]]) =>
+    ({name, prizeId, wram: 0x7E0000 + ram, offset: savedFields.marketTradeGoods + ram - 0x2517})),
+  // Native market menu loops through 13 words ($2517–$252F).
+  {name: "exhibitionTicket", prizeId: null, wram: 0x7E252F, offset: 0x32D},
+]
+
+const consumableNames = ["Petal", "Nectar", "Honey", "Dog Biscuit", "Wings", "Essence", "Pixie Dust", "Call Bead"]
+const armorNames = [
+  "Grass Vest", "Shell Plate", "Dino Skin", "Bronze Armor", "Stone Vest", "Centurion Cape",
+  "Silver Mail", "Gold Plated Vest", "Shining Armor", "Magna Mail", "Titanium Vest", "Virtual Vest",
+  "Grass Hat", "Shell Hat", ...helmets.map(([name]) => name),
+  "Vine Bracelet", "Mammoth Guard", ...armwear.map(([name]) => name),
+  "Leather Collar", "Spiky Collar", "Defender Collar", "Spot's Collar",
+]
+export const countedItems = [
+  ...consumableNames.map((name, index) => ({name, kind: "consumable", prizeId: 0x0800 + index, offset: savedFields.consumables + index})),
+  ...armorNames.map((name, index) => ({name, kind: "armor", prizeId: 0x0401 + index, offset: savedFields.armor + index})),
+  ...["Thunder Ball", "Particle Bomb", "Cryo-Blast"].map((name, index) =>
+    ({name, kind: "ammunition", prizeId: null, offset: savedFields.ammo + index})),
+]
+
+function owns(slot: Buffer, offset: number, bit: number) {
+  return !!(slot[offset + (bit >>> 3)] & (1 << (bit & 7)))
+}
+
+// Native weapon attack level lives in the high byte, raw progress in the
+// low byte. The native status formatter multiplies the low byte by 100 and
+// takes the high product byte (floor(raw * 100 / 256)).
+export function attackSkill(word: number) {
+  return {level: word >>> 8, rawProgress: word & 0xFF, progressPercent: ((word & 0xFF) * 100) >>> 8}
+}
+
+function inspectProgress(slot: Buffer) {
+  const f = savedFields
+  const word = (offset: number) => slot.readUInt16LE(offset)
+  return {
+    equippedArmorRecordOffsets: {
+      dogCollar: word(f.dogCollarRecord), body: word(f.bodyArmorRecord),
+      helmet: word(f.helmetRecord), armwear: word(f.armwearRecord),
+    },
+    weapons: [
+      ...weapons.map(([id, name]) => ({
+        id, name, owned: owns(slot, f.weaponFlags, id >>> 1), skill: attackSkill(word(f.weaponSkill + id)),
+      })),
+      // Bazooka ownership is shared by ammo types; native XP writer skips $1A.
+      { id: 0x1A, name: "Bazooka", owned: owns(slot, f.weaponFlags, 13), skill: null },
+    ],
+    dogAttackSkill: attackSkill(word(f.dogAttackSkill)),
+    alchemy: formulas.map(([name], index) => ({
+      id: index * 2, name, learned: owns(slot, f.formulaFlags, index),
+      progress: word(f.formulaProgress + index * 2), level: word(f.formulaLevel + index * 2),
+    })),
+    equippedAlchemy: Array.from(slot.subarray(f.equippedAlchemy, f.equippedAlchemy + 9), id => id === 0xFF ? null : id),
+    ingredients: ingredientInventory.map(({name, prizeId, index, offset}) => ({
+      name, prizeId, quantity: slot[offset], useCounter: slot[f.ingredientUse + index],
+    })),
+    items: countedItems.map(({name, kind, prizeId, offset}) => ({name, kind, prizeId, quantity: slot[offset]})),
+    tradeGoods: tradeGoodsInventory.map(({name, prizeId, offset}) => ({name, prizeId, quantity: word(offset)})),
+    marketTimerStart: word(f.marketTimerStart), marketTimeStage: word(f.marketTimeStage),
+  }
+}
 
 // $CDB478: initial 16-bit $043F; add first payload byte in M=8.
 // Subsequent iterations ASL in M=16, then ADC in M=8 with the shift's carry.
@@ -101,6 +181,7 @@ export function inspectSram(sram: Buffer) {
         map: slot.readUInt16LE(f.map), weapon: slot.readUInt16LE(f.weapon), dogForm: slot.readUInt16LE(f.dogForm),
         boy: { name: savedString(slot, savedNames.boyName, savedNames.nameLength), hp: slot.readUInt16LE(f.boyHp), maxHp: slot.readUInt16LE(f.boyMaxHp), level: slot.readUInt16LE(f.boyLevel), experience: slot.readUIntLE(f.boyExperience, 3) },
         dog: { name: savedString(slot, savedNames.dogName, savedNames.nameLength), hp: slot.readUInt16LE(f.dogHp), maxHp: slot.readUInt16LE(f.dogMaxHp), level: slot.readUInt16LE(f.dogLevel), experience: slot.readUIntLE(f.dogExperience, 3) },
+        ...inspectProgress(slot),
         money: { talons: slot.readUIntLE(f.talons, 3), jewels: slot.readUIntLE(f.jewels, 3), goldCoins: slot.readUIntLE(f.goldCoins, 3), credits: slot.readUIntLE(f.credits, 3) },
       }
     }),

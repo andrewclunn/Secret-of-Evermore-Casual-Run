@@ -27,7 +27,7 @@ export const formulas: [name: string, family: 0 | 1 | 2 | 3 | 4 | 5][] = [
   ["Hard Ball", 5], // $22
   ["Heal", 3], // $24
   ["Lance", 5], // $26
-  ["Unidentified $28", 0], // $28
+  ["Laser (unused formula slot)", 0], // $28; native name pointer $C45D31
   ["Levitate", 4], // $2A
   ["Lightning Storm", 2], // $2C
   ["Miracle Cure", 3], // $2E
