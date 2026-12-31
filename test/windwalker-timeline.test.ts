@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import modules from "../baserom/index.ts"
 import { build, link } from "../src/rom.ts"
-import { setFlag, setByte, setWord, call } from "../src/event.ts"
+import { setFlag, setByte, setWord, ifClear, branch, call } from "../src/event.ts"
 import windwalker, { nativeFlight, worldMapObj, minimapVisible } from "../baserom/graphics/windwalker.ts"
 import retired from "../baserom/graphics/raster.ts"
 import timeline, { timelineFlags as flags, timelineRam as ram, windwalkerSite } from "../baserom/events/timeline.ts"
@@ -23,9 +23,10 @@ test("named timeline reset fields retain original order, widths and values", () 
   const alternate = Buffer.from(timeline.find(p => p.address === 0xFC801E)!.data)
   const active = Buffer.from(timeline.find(p => p.address === 0xFD8000)!.data)
   const clear = [flags.reactorHazardsDisabled, flags.controlCodesInitialized, flags.alarmRoomActivated,
-    flags.storageRoomLight, flags.greenhouseLight, flags.secretBossRoomCleared, flags.titaniumVestClaimed, flags.oldReliableClaimed]
+    flags.storageRoomLight, flags.greenhouseLight, flags.secretBossRoomCleared, flags.titaniumVestClaimed, flags.oldReliableClaimed,
+    flags.cutsceneFollowupPending, flags.saveRestorePending, flags.outroActive, flags.labCinematicAlternatePath, flags.inCredits]
   for (const body of [alternate, active]) {
-    for (const flag of clear) assert.notEqual(body.indexOf(Buffer.from(setFlag(flag, false))), -1)
+    assert.notEqual(body.indexOf(Buffer.from(clear.flatMap(flag => setFlag(flag, false)))), -1)
     for (const word of [ram.omnitopiaSceneFlags, ...ram.alarmRoomCode, ...ram.secondControlCode])
       assert.notEqual(body.indexOf(Buffer.from(setWord(word, 0))), -1)
   }
@@ -78,6 +79,41 @@ if (process.env.SOE_ROM) {
       }
       assert.deepEqual(hits, expected)
     }
+  })
+
+  test("native scene and save-restore paths support the last four timeline flag names", () => {
+    const flagWrite = (address: number, flag: number, value: boolean) =>
+      assert.deepEqual([...get(base, address, 4)], setFlag(flag, value))
+    for (const address of [0xD2F02B, 0xD4DA76, 0xD8E628, 0xD9E417])
+      flagWrite(address, flags.cutsceneFollowupPending, true)
+    for (const address of [0xD4C8A4, 0xD5CB76, 0xD8E861, 0xDBC715])
+      flagWrite(address, flags.cutsceneFollowupPending, false)
+    assert.deepEqual([...get(base, 0xD5CB6F, 6)], ifClear(flags.cutsceneFollowupPending, 25))
+    assert.deepEqual([...get(base, 0xD8E85B, 6)], ifClear(flags.cutsceneFollowupPending, 8))
+
+    // SRAM -> WRAM flag block, followed by the native restore-pending bit.
+    check(base, 0xCDB705, "8a1869f7018d1243a958228d8121e220a9308d1443a9808d1143a092008c1543a97e8d8321a9008d1043a9028d0b42")
+    const byte = 0x2258 + (flags.saveRestorePending >>> 3)
+    const mask = 1 << (flags.saveRestorePending & 7)
+    assert.deepEqual([byte, mask], [0x22EE, 1])
+    check(base, 0xCDB7CA, "a901000fee227e8fee227e6b")
+    check(base, 0xCCCEEF, "adee2229feff8dee22")
+    for (const [address, distance] of [[0xD4E295, 16], [0xDBDD7E, 44]]) {
+      assert.deepEqual([...get(base, address, 6)], ifClear(flags.saveRestorePending, distance))
+      flagWrite(address + 6, flags.saveRestorePending, false)
+    }
+
+    flagWrite(0xDBB4E6, flags.outroActive, true)
+    check(base, 0xDBB4EA, "2209255900")
+    assert.deepEqual([...get(base, 0xDBDCDC, 6)], ifClear(flags.outroActive, 156))
+    flagWrite(0xD2D0DC, flags.outroActive, false)
+    flagWrite(0xD2D0E0, flags.inCredits, true)
+    flagWrite(0xD2E428, flags.labCinematicAlternatePath, true)
+    flagWrite(0xDBD836, flags.labCinematicAlternatePath, true)
+    const ifSet = (address: number, target: number) =>
+      branch(address, target, [0x08, 0x85, flags.labCinematicAlternatePath & 255, flags.labCinematicAlternatePath >>> 8])
+    assert.deepEqual([...get(base, 0xDBDCE6, 6)], ifSet(0xDBDCE6, 0xDBDD73))
+    assert.deepEqual([...get(base, 0xDBD074, 6)], ifSet(0xDBD074, 0xDBD840))
   })
 
   test("native event producers support the recovered timeline flag and RAM names", () => {

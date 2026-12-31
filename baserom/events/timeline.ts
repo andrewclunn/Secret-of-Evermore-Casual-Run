@@ -12,6 +12,8 @@ export const timelineFlags = {
   reactorHazardsDisabled: 0x472, controlCodesInitialized: 0x473,
   alarmRoomActivated: 0x474, storageRoomLight: 0x475, greenhouseLight: 0x476,
   secretBossRoomCleared: 0x477, titaniumVestClaimed: 0x488, oldReliableClaimed: 0x489,
+  cutsceneFollowupPending: 0x4A5, saveRestorePending: 0x4B0,
+  outroActive: 0x4CE, labCinematicAlternatePath: 0x4CF,
   inCredits: 0x4D0, queensKey: 0x064,
 } as const
 const flags = timelineFlags
@@ -39,7 +41,8 @@ const clearedFlags = [
   flags.reactorHazardsDisabled, flags.controlCodesInitialized, flags.alarmRoomActivated,
   flags.storageRoomLight, flags.greenhouseLight, flags.secretBossRoomCleared,
   flags.titaniumVestClaimed, flags.oldReliableClaimed,
-  0x4A5, 0x4B0, 0x4CE, 0x4CF, flags.inCredits, // broader cinematic lifecycle; exact meanings unresolved
+  flags.cutsceneFollowupPending, flags.saveRestorePending, flags.outroActive,
+  flags.labCinematicAlternatePath, flags.inCredits,
 ]
 const clearedWords = [ram.omnitopiaSceneFlags, ...ram.alarmRoomCode, ...ram.secondControlCode]
 
