@@ -8,15 +8,15 @@ const base = readFileSync(path)
 const layout = link(modules(base))
 const rom = build(base, layout)
 const patch = ips(base, rom)
-const stem = "Secret_of_Evermore_Casual_Run_v2.6.1-dev"
+const stem = "Secret_of_Evermore_Casual_Run_v2.7"
 console.log("ROM SHA-256", digest(rom))
 if (command === "verify") {
-  // Current baseline is approved Test D plus the native Skelesnail name fix; published 2.6 stays historical.
+  // Release 2.7 is approved Test D plus the native Skelesnail name fix.
   if (digest(rom) !== "ecff834ac29ccae7b1353a1131db8bf60c35a4ed8ab5a65e85d8478f41954433")
-    throw Error("ROM differs from the verified development baseline")
+    throw Error("ROM differs from the verified 2.7 release baseline")
   if (digest(patch) !== "3d5d40b48f361f9860be4911357085dae95bed1c2bea164cba239a5184209735")
-    throw Error("IPS differs from the verified development baseline")
-  console.log("Verified development ROM and IPS hashes")
+    throw Error("IPS differs from the verified 2.7 release baseline")
+  console.log("Verified 2.7 ROM and IPS hashes")
 } else {
   mkdirSync("artifacts", { recursive: true })
   const out = "artifacts/" + stem

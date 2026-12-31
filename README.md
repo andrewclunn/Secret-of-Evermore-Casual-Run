@@ -1,16 +1,16 @@
 # Secret of Evermore: Casual Run
 
-**Latest published version: 2.6**
+**Latest published version: 2.7**
 
-Development on `main` includes the user-tested fix for [issue #7](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/issues/7) and restores the Skelesnail name in spell targeting. Build from source for the corrected development version; the published 2.6 patch is unchanged.
+Version 2.7 fixes [issue #7](https://github.com/andrewclunn/Secret-of-Evermore-Casual-Run/issues/7), so the Dog no longer repeatedly sniffs collected hidden items, and restores the correct Skelesnail name in spell targeting. It is the first release built with the converted TypeScript source. All other 2.6 gameplay remains unchanged.
 
 Casual Run makes *Secret of Evermore* faster to play and easier to enjoy, with more direct controls, less grinding, better rewards, revised dialogue, optional multiplayer, and New Game Plus. It keeps the original game's story, exploration, puzzles, and SNES presentation while smoothing out many of its frustrations.
 
 This document describes what changes **compared with the original game**.
 
-For the changes introduced in **2.1**, **2.2**, **2.3**, **2.4**, **2.5** and **2.6**, see the [changelog](CHANGELOG.md).
+For the changes introduced in **2.1**, **2.2**, **2.3**, **2.4**, **2.5**, **2.6** and **2.7**, see the [changelog](CHANGELOG.md).
 
-[Download the v2.6 IPS patch](Secret_of_Evermore_Casual_Run_v2.6.ips) | [TypeScript source](baserom/) | [Build and editing guide](docs/README.md) | [ROM mappings and open questions](docs/mappings.md) | [2.6 ASM reference](Build/Secret_of_Evermore_Casual_Run_v2.6.asm)
+[Download the v2.7 IPS patch](Secret_of_Evermore_Casual_Run_v2.7.ips) | [TypeScript source](baserom/) | [Build and editing guide](docs/README.md) | [ROM mappings and open questions](docs/mappings.md) | [2.6 ASM reference](Build/Secret_of_Evermore_Casual_Run_v2.6.asm)
 
 ## Controls and menus
 
@@ -170,10 +170,10 @@ Some characters have alternate dialogue that hints at memories of the previous c
 ## Installing
 
 1. Start with a **clean, unheadered U.S. ROM of Secret of Evermore**.
-2. Apply [Secret_of_Evermore_Casual_Run_v2.6.ips](Secret_of_Evermore_Casual_Run_v2.6.ips) using an IPS patcher.
+2. Apply [Secret_of_Evermore_Casual_Run_v2.7.ips](Secret_of_Evermore_Casual_Run_v2.7.ips) using an IPS patcher.
 3. Open the patched ROM in your SNES emulator.
 
-Existing 2.1–2.5 battery saves can be used. Start from a battery save rather than a save state if you have encountered the Pyramid character-switching bug. If your emulator matches saves by ROM filename, copy the battery save to match the new ROM's name. Players who already own the Magic Gourd can use the reflection immediately in eligible areas. The new Dark Forest reward is granted when that encounter is completed; it is not retroactively added to a save where the encounter is already finished.
+Existing 2.1–2.6 battery saves should remain compatible; back up your save before upgrading. Start from a battery save rather than a save state if you have encountered the Pyramid character-switching bug. If your emulator matches saves by ROM filename, copy the battery save to match the new ROM's name. Players who already own the Magic Gourd can use the reflection immediately in eligible areas. The new Dark Forest reward is granted when that encounter is completed; it is not retroactively added to a save where the encounter is already finished.
 
 The patch contains the complete set of changes. Apply it to the original ROM, rather than over another version of Casual Run or a different hack.
 
@@ -186,7 +186,7 @@ npm run rebuild -- "path/to/Secret of Evermore (USA).sfc"
 npm run verify -- "path/to/Secret of Evermore (USA).sfc"
 ```
 
-The first command writes the ROM, IPS and an address map to `artifacts/`. The second rebuilds in memory and compares the ROM and IPS hashes against the current development baseline (approved issue #7 Test D plus the Skelesnail name correction). If you keep the clean dump as `base.sfc` in the project root, omit the path.
+The first command writes the ROM, IPS and an address map to `artifacts/`. The second rebuilds in memory and compares the ROM and IPS hashes against the published 2.7 baseline (approved issue #7 Test D plus the Skelesnail name correction). If you keep the clean dump as `base.sfc` in the project root, omit the path.
 
 To inspect a cell without a ROM, run `npm run map -- pyramid 25 61`. The [map guide](docs/mappings.md#grids) explains the reported record and trigger IDs. To test the static foot shape with a supplied ROM and explicit actor/level context, use the [collision probe](docs/mappings.md#native-foot-profile-geometry).
 
@@ -194,7 +194,7 @@ See the [editing guide](docs/README.md) for examples, tests, address conventions
 
 ## Roadmap
 
-The features above are available in **2.6**. The following additions remain planned; the larger content and audio expansion targets **3.0**.
+The features above are available in **2.7**. The following additions remain planned; the larger content and audio expansion targets **3.0**.
 
 ### Status Key
 

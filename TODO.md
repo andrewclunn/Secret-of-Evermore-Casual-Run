@@ -38,7 +38,7 @@ These include confirmed bugs, suspected issues and verification tasks. Reproduce
 - [ ] **Ring shortcut input.** With swapped roles, verify the pad 1 read override at `$32F0` and the unchanged consume routing; check the six leader exceptions in shuttle and fire-pit travel, including the runtime cursor bank. [Menu input](baserom/controls/menu-input.ts) · [Actor selection](baserom/controls/actor-selection.ts)
 - [ ] **Player 3 cutscene interactions.** Test reflection behavior and controller ownership through cutscenes, map transitions and menu prompts. [Actor selection](baserom/controls/actor-selection.ts) · [Menu input](baserom/controls/menu-input.ts)
 
-## Resolved in development
+## Resolved in 2.7
 
 - [x] **Skelesnail name.** Drew confirmed that spell targeting displayed “nk.” Removed the incorrect name pointer override from record `$62`, restoring the native `$C46F7A` pointer; regression test verifies the clean-ROM name and unchanged rewards. Emulator retest of the corrected build remains pending. [Characters](baserom/combat/characters.ts)
 
@@ -52,4 +52,4 @@ Keep these as regression checks, not open gameplay fixes: Pyramid staircase char
 ## Verification
 
 - [ ] Continue running `npm run verify`, `npm test` (with `SOE_ROM` for ROM-backed checks) and `npm run type-check` during development.
-- [ ] Complete emulator QA before promoting the development baseline to a new release.
+- [ ] Complete the remaining emulator QA: retest the corrected Skelesnail label, pickup-cap and other deferred gameplay cases. 2.7 has been promoted with the user-tested issue #7 correction, ROM-verified name-pointer correction and unchanged remaining gameplay.

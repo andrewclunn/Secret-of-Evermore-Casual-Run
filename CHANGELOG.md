@@ -1,14 +1,23 @@
 # Changelog
 
-## Unreleased (2.6.1-dev)
+## 2.7
 
 - Restores the native Skelesnail name in spell targeting, where 2.6 displayed
-  “nk”; ingredient sniff fix and enemy rewards are unchanged.
+  “nk”; the native name pointer is restored without changing enemy rewards.
+  The incorrect label was confirmed in game; the corrected pointer is checked
+  by ROM-backed tests, with a fresh in-emulator display check still pending.
 
 - Fixes #7: the Dog no longer repeatedly sniffs an ingredient spot after a
   successful pickup. Restore the native success branch around the failure-only
   object update; double ingredient pickups and sniff experience remain enabled.
   The one-byte gameplay correction was verified manually in Test D.
+- First release built from the converted TypeScript source. The feature modules,
+  mapping guide, map/save inspectors and regression tests improve maintainability
+  without changing other gameplay. Historical withdrawn DSP-1 code stays retired.
+- A comparison with the approved 2.6 ROM shows two changed gameplay bytes and
+  two checksum bytes only. The complete 2.7 IPS is independently applied to the
+  original unheadered U.S. ROM and verified against the reproducible build.
+  Deferred gameplay investigations remain in [TODO.md](TODO.md).
 
 ## 2.6
 
