@@ -1,5 +1,6 @@
 import { message } from "../../src/text.ts"
 import { line } from "../../src/patch.ts"
+import { amuletPrice } from "../events/prices.ts"
 
 // Display ID, CPU address, capacity before NUL, text. See docs/mappings.md#dialogue.
 export default [
@@ -46,8 +47,8 @@ export default [
   ...message(0x0B3D, 0xF70EF0, 79, "\x96Hello, matey.\x80=\x80 You'll be wanting to buy some of my armor.\x80=\x80 It's the best.\x86"),
   ...message(0x0B40, 0xF70F40, 17, "Pssst_ over here."),
   ...message(0x0B43, 0xF70F52, 28, "Over here. Near the big box."),
-  ...message(0x0B46, 0xF70F6F, 61, "\x96I can offer you this Amulet of Annihilation for 500 Jewels.\x86"),
-  ...message(0x0B49, 0xF70FAD, 127, "\x96Hello, my friend.\x80=\x80 Have I got a deal for you.\x86I can offer you this rare and powerful Amulet of Annihilation for 500 Jewels.\x86"),
+  ...message(0x0B46, 0xF70F6F, 61, `\x96I can offer you this Amulet of Annihilation for ${amuletPrice} Jewels.\x86`),
+  ...message(0x0B49, 0xF70FAD, 127, `\x96Hello, my friend.\x80=\x80 Have I got a deal for you.\x86I can offer you this rare and powerful Amulet of Annihilation for ${amuletPrice} Jewels.\x86`),
   ...message(0x0B4C, 0xF7102D, 34, "\x96Is it a deal?\x0A\x80=\x80\x97\x8BSure.\x0A\x8BNo way."),
   ...message(0x0B4F, 0xF71050, 15, "\x87\x96OK,\x80=\x80 fine.\x86"),
   ...message(0x0B52, 0xF71060, 33, "\x87\x96Are you sure?\x0A\x8BYes.\x0A\x8BForget it."),

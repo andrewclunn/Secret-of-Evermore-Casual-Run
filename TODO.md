@@ -11,8 +11,9 @@ The TypeScript conversion reproduced Casual Run 2.6 before the first intentional
 - [ ] Resolve collision geometry, remaining collision flag semantics, map header dispatch cases and the two final header words. [Header](docs/mappings.md#map-display-header) · [Record words](docs/mappings.md#record-words)
 - [ ] Trace the alternate timeline initializer at `$FC801E` and finish naming its unknown flags/variables. The other body has a confirmed call at `$DA879A → $FD8000`; upstream native flag names are now mapped. [Source](baserom/events/timeline.ts)
 - [x] Decode the five-byte menu prompt entries and name the SELECT, EXIT and CANCEL glyphs and A/B/Y icons. Traced native renderer and resource directory lookups; converted the code without changing ROM bytes. [Source](baserom/menu/prompts.ts) · [Mapping](docs/mappings.md#menu-prompt-sprites)
-- [ ] Confirm the runtime effects of the disabled calls to `$8CB05F`, `$8C81FD` and `$8C82DC`. [Source](baserom/engine/native-calls.ts)
-- [ ] Identify the loaders for the edits at `$C105E9`, `$C1062B` and `$C183DA`, and the palette destination (if confirmed) of the change at `$DCD56F`. [Source](baserom/engine/unresolved.ts)
+- [x] Map the disabled native calls to the BG3 window-frame writer and APU effect commands; identify the affected command IDs and original callers. [Mapping](docs/mappings.md#disabled-native-calls)
+- [ ] Verify the visible window-frame and audible effects of the disabled calls, and the effect of the SPC700 envelope bypass in an emulator. [Source](baserom/engine/native-calls.ts) · [Audio](baserom/engine/audio.ts)
+- [x] Identify the remaining Bank C1 and DC edits: two native compressed amulet offers, the SPC700 envelope branch, and map palette family `$92` color 6 (eight initial map consumers). [Offers](docs/mappings.md#native-compressed-price-copies) · [Audio](docs/mappings.md#spc700-envelope-bypass) · [Palette](docs/mappings.md#map-palette-families)
 - [ ] Resolve remaining event and actor mappings, especially the six script-pointer exceptions at `$F00790`, the `$32F0` controller override, native NPC IDs, shop item IDs and the two separate armor words. [Events and actor selection](docs/mappings.md#events) · [Equipment](docs/mappings.md#equipment-and-combat)
 
 ## Deferred gameplay fixes and verification

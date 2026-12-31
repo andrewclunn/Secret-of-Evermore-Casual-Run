@@ -35,6 +35,27 @@ Offsets are relative to the map directory target, not the grid resource.
 
 The [SNES PPU register reference](https://snes.nesdev.org/wiki/PPU_registers) documents the bit meanings of TM, TS, CGADSUB and CGWSEL. Pyramid sets `$17/$01/$42/$02` for these four fields; Market and White Castle set `$17/$00/$00/$02`. The other three fields are zero in all three relocated headers. The native dispatch cases and the two final words still require investigation.
 
+### Map palette families
+
+The palette list follows the action triggers. The loader saves this cursor at `$D09085`, calls `$90D020`, then uses its count to locate the following palette-cycle list. Each family ID is a little-endian word following a one-byte count. See the [reverse-engineered room format](https://github.com/maluramichael/secret-of-evermore-re/blob/40979e22b784d33ab4a0a87e7b8d65129bd7e8d2/docs/maps.md#L390-L408) and its US palette-base note; verify US addresses independently of the European examples.
+
+The US routine at `$D0D05C–$D0D080` multiplies each family ID by 32, adds `$C322` and initiates a 32-byte DMA from bank `$9C` to WRAM starting at `$7E61A7`. With the initial map-load cursor zero, it loads up to seven families into CGRAM rows 1–7 (row 0 is separate). The canonical ROM base is `$DCC322`. A color address is `$DCC322 + 32 × family + 2 × index`, with indices 0–15.
+
+The [palette edit](../baserom/graphics/map-palettes.ts) at `$DCD56F` is the high byte of family `$92`, color index 6 (`$DCD56E`). It changes the BGR555 word from `$08A3` to `$17A3` while inheriting the low byte. The following are the confirmed direct consumers of family `$92` in the initial US map lists (map labels from [SoEScriptDumper](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L29-L158)):
+
+| Map | Area | CGRAM color index |
+| --- | --- | --- |
+| `$25` | Fire Eyes' Village | `$46` |
+| `$33` | Strong Heart's Exterior | `$66` |
+| `$36` | Fire pits | `$76` |
+| `$38` | South jungle | `$36` |
+| `$41` | North jungle | `$66` |
+| `$5C` | Raptors | `$56` |
+| `$66` | West of swamp | `$66` |
+| `$69` | Volcano path | `$36` |
+
+This is a shared background color, not an established actor palette or specific tile. The [BGR555 format](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/colormap.h#L14-L24) gives red, green and blue as five-bit fields. Here the channels change from (3, 5, 2) to (3, 29, 5). A debugger can verify the affected graphics and any later palette-cycle changes.
+
 ### Grids
 
 The [grid encoder](../src/maps.ts) stores a row-major array of **record IDs**. The values in the source are zero-based decimal indexes. The ROM stores the corresponding work RAM offsets. Each cell occupies two bytes and each expanded record occupies eight. The offset equals `2 × width × height + 8 × ID`. The first word of the grid payload is a cell, even when it happens to equal the preceding decoded length.
@@ -173,6 +194,12 @@ The reference describes `$04A5/$04B0` only as unknown professor lab intro/outro 
 
 The [dialogue banks](../baserom/dialogue/) pair each converted pointer with its text. For example, display ID `$04EF` at `$D1D4EF` points to `$F80000` in [bank F8](../baserom/dialogue/bank-F8.ts). The compiler reserves a terminator. Shorter messages clear their old tail. Remaining `line` entries have fixed lengths because a complete pointer or independent slot has not been established. Preserve substitutions and pauses until their rendering is confirmed.
 
+### Native compressed price copies
+
+The two Bank C1 edits at `$C105E9` and `$C1062B` belong to native compressed display IDs `$0B46` and `$0B49`, starting at `$C105D4` and `$C105F7`. The original compressed text offers the Amulet of Annihilation for **10,000 Jewels**. The patch replaces its price literal with **500 Jewels**. The native dictionary reader described above interprets `$43` as three literal characters, `$00` as a space, `$C0 $DB` as the dictionary word Jewels, `$8E` as a period followed by the page command and `$0F` as the terminator. The legacy patch leaves the middle ASCII zero inherited from the original literal.
+
+The active IDs are redirected to `$F70F6F/$F70FAD` in [bank F7](../baserom/dialogue/bank-F7.ts). The original compressed copies still belong to the byte-identical patch and are maintained with [nativeAmuletOffers](../baserom/dialogue/native-offers.ts). Both display variants, the native copies, the check at `$D5C0D9` and deduction at `$D5C0F7` use the same [price constant](../baserom/events/prices.ts). The native copy encoder supports three-digit prices only; widening the amount requires reviewing compressed capacity and the relocated message slots.
+
 ### Windows
 
 [Window definitions](../baserom/dialogue/windows.ts) combine the global presets, custom styles and local message scripts. The [native window operands](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1775-L1794) include slot, X, Y, width and height. Casual Run repurposes X values `$84–$98`. At `$CCD8EF`, the [window handler](../baserom/dialogue/window-handler.ts) checks for the borderless `$98` style before replacing the selector with an X position. At `$F7EA00`, subtracting `$84` and multiplying by eight selects a row at `$F7EB00`. The handler loads X, border and palette from offsets 0, 2 and 4, then calls `$8CAC16`.
@@ -233,6 +260,37 @@ The [CPU encoder](../src/cpu.ts) resolves local branch names within each routine
 | `$D19D0C → $F51100` | [Healing](../baserom/combat/healing.ts) adds eight times the byte from `$C45BA5 + index` to the result from `$80AD62`. The [Moxa Stick flag](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L905-L912) adds half, rounded down. The routine caps the result at 999. For script word `$9446`, the Boy gets the odd point when splitting the total. |
 | `$CCCD0C / $CCCD4A` | [Alternate dialogue](../baserom/dialogue/alternate-bank.ts) selects bank F3 for F2 requests when [bit $10 at $22E9](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L1058-L1059) is set. Keep corresponding text at matching offsets in [F2](../baserom/dialogue/bank-F2.ts) and [F3](../baserom/dialogue/bank-F3.ts). |
 | `$F5B000–$F5B228` | [Professor scenes](../baserom/events/professor.ts) couple [facing changes](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1985-L2000) with the display IDs in [bank FF](../baserom/dialogue/bank-FF.ts). |
+
+### Disabled native calls
+
+The [disabled call sites](../baserom/engine/native-calls.ts) are four-byte JSLs replaced with four 65816 NOPs. Only these sites are removed, not their target routines.
+
+- `$CCAEB9 → $8CB05F`: a decorative text-window frame overlay, skipped by the native routine when bit 0 of window record `$2A,Y` is set. It writes tile words such as `$2570–$2575` and their flipped variants into scratch WRAM `$7FD71E`. It calculates coordinates immediately outside the window and transfers its four edges through `$808650/$8086B2` into the BG3 tilemap (VRAM word base `$0800`), at `$CCB214–$CCB299`. This establishes the draw operation; it does not mean every window's border is removed. See the [text window research](https://github.com/maluramichael/secret-of-evermore-re/blob/40979e22b784d33ab4a0a87e7b8d65129bd7e8d2/docs/text.md#text-windows) for related window buffers and formatting.
+
+The remaining calls concern the APU. At `$CC8212–$CC8229`, the sender waits for an acknowledgement at `$2142` (with a bounded wait), advances the nonzero counter, writes the Y parameter to `$2140/$2141` and writes the counter and command to `$2142/$2143`. The [audio command protocol](https://github.com/maluramichael/secret-of-evermore-re/blob/40979e22b784d33ab4a0a87e7b8d65129bd7e8d2/docs/audio.md#command-protocol) documents command meanings from Europe. The US audio image has different addresses; its own dispatch at ARAM `$0B7A` jumps through table `$1E3D` indexed by command byte. Command `$30` reaches `$1DA7` and stores the parameter bytes in `$0241/$0242`. Command `$04` reaches `$0CC2` and jumps to the effect-start path at `$0D5C`.
+
+| Suppressed CPU sites | Original command or wrapper | Parameter |
+| --- | --- | --- |
+| `$CF8AB7/$CF8CB9/$CF8E47` | `$30`, effect preparation | Zero or actor field `$2E` shifted right twice |
+| `$CF8AC3` | `$04`, request sound effect | Word `$003D` from `$CC8422` |
+| `$CF8CC5/$CF8E53` | `$04`, request sound effect | Word `$0008` from `$CC8426` |
+| `$D088E4/$D08912` | `$30`, effect preparation | Animation operands: opcodes `$3F/$40` dispatch to `$D088BC/$D088F3`; first uses complemented shifted Boy field `$7E4EB7`, second uses script word |
+| `$CF95BD/$CF96A8` | `$8C82DC` → command `$04` | Effect `$0018`; wrapper stores it in `$0E4F` and sends Y via `$CC831D–$CC8323` |
+
+The original animation handlers still consume their two-byte operands after the disabled calls, and the periodic actor routines still update their counters. The [animation VM reference](https://github.com/maluramichael/secret-of-evermore-re/blob/40979e22b784d33ab4a0a87e7b8d65129bd7e8d2/docs/sprites.md#L85-L125) describes the same engine; verify US handler addresses against the table at `$D08000`. The exact audible event names, scenes and downstream effects of removing these calls remain untested.
+
+### SPC700 envelope bypass
+
+The [audio engine patch](../baserom/engine/audio.ts) is **SPC700 code stored inside the cartridge**, not 65816 code. The boot routine `$CC801F–$CC8033` passes `$81:80DC` to the IPL upload routine at `$CC810E`. That block begins with the two words `$17E0, $0700` (length and destination), then the SPC driver at `$C180E0`. Thus its ARAM addresses translate to ROM as `$C180E0 + (address - $0700)`. See the [audio upload mapping](https://github.com/maluramichael/secret-of-evermore-re/blob/40979e22b784d33ab4a0a87e7b8d65129bd7e8d2/docs/audio.md#upload-scripts). The US header and instruction locations are separately verified in the test.
+
+| Address | Meaning |
+| --- | --- |
+| ROM `$C183DA` / ARAM `$09FA` | Original `80 A4 F3` executes SPC700 SETC and SBC A,$F3 after selecting a voice ENVX DSP register |
+| ARAM `$07C0` | Table of ENVX registers `$08,$18,…,$78` read by the original path |
+| ROM `$C183DA` / ARAM `$09FA` (patched) | `2F 51` is an unconditional SPC700 branch; `EA` is an inherited unreachable byte, not an SPC700 NOP |
+| ROM `$C1842D` / ARAM `$0A4D` | Resume at the mask operation preceding the voice VOLL/VOLR writes |
+
+The skipped range includes the envelope comparison and adjustment logic. The branch resumes before voice-volume writes, not at a music-selection routine. Refer to the [SPC700 instruction set](https://snes.nesdev.org/wiki/SPC-700_instruction_set) and [voice DSP register map](https://snes.nesdev.org/wiki/APU_register_table/DSP_voice). The audible effect of bypassing the envelope logic and the reason it was originally introduced have not yet been established by an emulator comparison.
 
 ## Experience
 
@@ -385,9 +443,7 @@ For a port, compare 56 callers to the indexed instructions in the clean ROM. Loc
 | [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | All 2,174 populated offsets from `$04EF` onward match [dialogue pointers](../src/text.ts). The preceding 217 entries all contain 3. The [test](../test/engine-data.test.ts) checks the later offsets against the build. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
 | [Map record words and display header](#record-words) | BG1, BG2 and collision consumers are confirmed; four PPU header bytes and dispatch selector are named. | Resolve collision geometry/flag semantics, dispatch cases and the two final header words. Use the [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers) for hardware register fields; those do not establish collision behavior. |
 | [Timeline routines](#timeline-initialization) | `$DA879A` calls `$FD8000`; nine named native flag states mapped. No direct call to `$FC801E` found. | Trace alternate entry and remaining unnamed flags/variables. |
-| [Disabled calls](../baserom/engine/native-calls.ts) | One call targets a tile writer at `$8CB05F`. Eight target `$8C81FD`, which writes to ports `$2140` and `$2142`. Two target `$8C82DC`, which forwards the parameter with command 4. | Use the [US instruction checks](../test/engine.test.ts) to locate callers and trace the original destinations before assigning gameplay effects. |
-| [Bank C1](../baserom/engine/unresolved.ts) | The [two matching edits](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L232-L250) at `$C105E9` and `$C1062B` leave byte +2 intact. A separate three-byte edit starts at `$C183DA`. | Locate the loader for each block before interpreting its bytes as instructions. |
-| [Bank DC](../baserom/engine/unresolved.ts) | The [high-byte change](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L12930-L12933) at `$DCD56F` changes `$08A3` to `$17A3`. It fits the [15-bit color format](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/colormap.h#L14-L24). | Confirm the palette transfer and destination before naming a sprite or a color slot. |
+| [Disabled native calls and audio envelope bypass](#disabled-native-calls) | The BG3 window-frame writer, APU commands and SPC700 branch destination are confirmed in the US ROM. | Verify affected window styles, audible effects and event context in an emulator before changing suppression or the envelope bypass. |
 | [Native event edits](#native-event-edits) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
 
 For each new mapping, record the CPU address, byte range, reader and evidence for the interpretation. Rebuild and run `npm run verify` after each conversion. Byte parity checks encoding. Emulator traces establish behavior.

@@ -19,7 +19,7 @@ function offer(site: number, item: number, price: number) {
   return write(site, 0x89, ...id, 0x84, ...little(price))
 }
 
-const amulet = 500
+export const amuletPrice = 500
 const currency = [0x87, ...little(0x2348 - 0x2258)]
 const count = [0x07, ...little(0x2312 - 0x2258)]
 const limit = 99
@@ -30,8 +30,8 @@ const push = 0x29
 export default [
   ...stock.map(([site, item, price]) => offer(site, item, price)),
   // The monk checks the same 24-bit amount that the purchase deducts.
-  write(0xD5C0D9, ...branch(0xD5C0D9, 0xD5C16F, [0x0B, ...currency, ...little(amulet, 3)])),
-  write(0xD5C0F7, 0x7D, ...currency, ...little(amulet, 3)),
+  write(0xD5C0D9, ...branch(0xD5C0D9, 0xD5C16F, [0x0B, ...currency, ...little(amuletPrice, 3)])),
+  write(0xD5C0F7, 0x7D, ...currency, ...little(amuletPrice, 3)),
 
   // Nobilia hidden sale. Require a non-Dog player and either room or a clear flag.
   write(0xD5E749, ...branch(0xD5E749, 0xD5E8A0, [

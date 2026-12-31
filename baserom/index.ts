@@ -34,6 +34,7 @@ import dialogueBankFE from "./dialogue/bank-FE.ts"
 import dialogueBankFF from "./dialogue/bank-FF.ts"
 import dialogueFinalScenes from "./dialogue/final-scenes.ts"
 import dialogueInlineWindows from "./dialogue/inline-windows.ts"
+import dialogueNativeOffers from "./dialogue/native-offers.ts"
 import dialogueSites from "./dialogue/sites.ts"
 import dialogueWindowChecks from "./dialogue/window-checks.ts"
 import dialogueWindowFragments from "./dialogue/window-fragments.ts"
@@ -46,7 +47,7 @@ import engineHooks from "./engine/hooks.ts"
 import engineMenuAndCombat from "./engine/menu-and-combat.ts"
 import engineNativeCalls from "./engine/native-calls.ts"
 import engineSystem from "./engine/system.ts"
-import engineUnresolved from "./engine/unresolved.ts"
+import engineAudio from "./engine/audio.ts"
 import eventsArena from "./events/arena.ts"
 import eventsBeadShop from "./events/bead-shop.ts"
 import eventsBlimp from "./events/blimp.ts"
@@ -64,6 +65,7 @@ import eventsSavePoints from "./events/save-points.ts"
 import eventsSceneVariants from "./events/scene-variants.ts"
 import eventsTimeline from "./events/timeline.ts"
 import expansionStrideF7 from "./expansion/stride-F7.ts"
+import graphicsMapPalettes from "./graphics/map-palettes.ts"
 import graphicsEquipmentIcon from "./graphics/equipment-icon.ts"
 import graphicsPortraitsAndPalettes from "./graphics/portraits-and-palettes.ts"
 import graphicsRaster from "./graphics/raster.ts"
@@ -122,6 +124,7 @@ export default function modules(base: Buffer): Module[] {
     { name: "dialogue/bank-FF", patches: dialogueBankFF },
     { name: "dialogue/final-scenes", patches: dialogueFinalScenes },
     { name: "dialogue/inline-windows", patches: dialogueInlineWindows },
+    { name: "dialogue/native-offers", patches: dialogueNativeOffers },
     { name: "dialogue/sites", patches: dialogueSites },
     { name: "dialogue/window-checks", patches: dialogueWindowChecks },
     { name: "dialogue/window-fragments", patches: dialogueWindowFragments },
@@ -134,7 +137,7 @@ export default function modules(base: Buffer): Module[] {
     { name: "engine/menu-and-combat", patches: engineMenuAndCombat },
     { name: "engine/native-calls", patches: engineNativeCalls },
     { name: "engine/system", patches: engineSystem },
-    { name: "engine/unresolved", patches: engineUnresolved },
+    { name: "engine/audio", patches: engineAudio },
     { name: "events/arena", patches: eventsArena },
     { name: "events/bead-shop", patches: eventsBeadShop },
     { name: "events/blimp", patches: eventsBlimp },
@@ -153,6 +156,7 @@ export default function modules(base: Buffer): Module[] {
     { name: "events/timeline", patches: eventsTimeline },
     { name: "expansion/stride-F7", patches: expansionStrideF7 },
     { name: "graphics/equipment-icon", patches: graphicsEquipmentIcon },
+    { name: "graphics/map-palettes", patches: graphicsMapPalettes },
     { name: "graphics/portraits-and-palettes", patches: graphicsPortraitsAndPalettes },
     { name: "graphics/raster", patches: graphicsRaster },
     { name: "graphics/tiles", patches: graphicsTiles },

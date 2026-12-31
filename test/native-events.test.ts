@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs"
 import { digest, usa } from "../src/rom.ts"
 import { call, pointer } from "../src/event.ts"
 import { type Patch } from "../src/patch.ts"
-import prices, { stock } from "../baserom/events/prices.ts"
+import prices, { amuletPrice, stock } from "../baserom/events/prices.ts"
+import { amuletOffers, nativeAmuletOffers } from "../baserom/dialogue/native-offers.ts"
+import bankF7 from "../baserom/dialogue/bank-F7.ts"
 import limits from "../baserom/events/inventory-limits.ts"
 import mansion from "../baserom/events/mansion-exterior.ts"
 import windows from "../baserom/dialogue/windows.ts"
@@ -25,6 +27,20 @@ test("the monk checks and deducts the same price and both skips rejoin native co
   const sale = at(prices, 0xD5E8A1)
   assert.equal(0xD5E8B2 + sale.readInt16LE(15), 0xD5E8C6)
   assert.equal(sale[12], 100)
+})
+
+test("the native and relocated amulet offer text share the transaction price", () => {
+  for (const {id, price} of amuletOffers) {
+    const changes = nativeAmuletOffers(amuletPrice)
+    assert.deepEqual([...at(changes, price)], [0x43, 0x35])
+    assert.deepEqual([...at(changes, price + 3)], [0x30, 0, 0xC0, 0xDB, 0x8E, 0x0F, 0, 0, 0, 0])
+    const pointer = at(bankF7, 0xD1D000 + id).readUIntLE(0, 3)
+    const text = at(bankF7, 0xC00000 + (pointer & 0x7FFF) + ((pointer & 0x7F8000) << 1))
+    assert.ok(text.includes(Buffer.from(String(amuletPrice) + " Jewels")))
+    assert.deepEqual([...at(nativeAmuletOffers(751), price)], [0x43, 0x37, 0x35])
+    assert.equal(at(nativeAmuletOffers(751), price + 3)[0], 0x31)
+  }
+  assert.throws(() => nativeAmuletOffers(1000), /three-digit/)
 })
 
 test("the mansion sequence rejoins at the original position write", () => {
@@ -54,6 +70,21 @@ test("canonical NPC directory entries have no call opcode", () => {
 if (process.env.SOE_ROM) {
   const base = readFileSync(process.env.SOE_ROM)
   assert.equal(digest(base), usa.sha256)
+  test("native amulet text pointers and compressed price tokens match the US ROM", () => {
+    for (const {id, text, price} of amuletOffers) {
+      const pointer = base.readUIntLE(0x11D000 + id, 3)
+      assert.equal(pointer & 0x800000, 0x800000)
+      assert.equal(0xC00000 + (pointer & 0x7FFF) + ((pointer & 0x7F8000) << 1), text)
+      const original = base.subarray(price - usa.start, price - usa.start + 13)
+      assert.equal(original.toString("hex"), "4231301f4330303000c0db8e0f")
+      const result = Buffer.from(original)
+      for (const patch of nativeAmuletOffers(amuletPrice).filter(p => p.address >= price && p.address < price + 13))
+        result.set(patch.data, patch.address - price)
+      assert.equal(result.toString("hex"), "4335303000c0db8e0f00000000")
+    }
+    const dictionaryOffset = 0x11F7D5 + base.readUInt16LE(0x11F46C + 2 * 0xDB)
+    assert.equal(base.toString("ascii", dictionaryOffset, dictionaryOffset + 7), "Jewels\0")
+  })
   test("all nine inventory comparisons change only the compact limit", () => {
     assert.equal(limits.length, 9)
     for (const {address, data} of limits) {
