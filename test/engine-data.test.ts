@@ -12,6 +12,8 @@ import hooks from "../baserom/engine/hooks.ts"
 import menu from "../baserom/menu/options.ts"
 import { inventoryLimit } from "../baserom/events/inventory-limits.ts"
 import alchemy from "../baserom/progression/alchemy.ts"
+import prompts, { prompt, glyphIds, buttonIds } from "../baserom/menu/prompts.ts"
+import fragments from "../baserom/dialogue/window-fragments.ts"
 
 test("ready outline fills exactly 51 transparent pixels and leaves diagonal corners alone", () => {
   const ready = outline(portrait)
@@ -57,6 +59,30 @@ test("F7 ranges retain their gaps, stride and observed value counts", () => {
   assert.throws(() => slots(1, [6, 3]), /Invalid F7/)
 })
 
+test("named menu prompts retain native sprite IDs, clipping and draw order", () => {
+  const expected = [
+    [0xF51220, "070600002f10102703410b1023033f0b101e03390b1019036c0b101403390b100f03440b1100009b07"],
+    [0xF51250, "050600002610101e03410b101a03430b1014036f0b100f03390b1100009a07"],
+    [0xF51280, "070600003210102a036c0b102503390b1020033f0b101b03380b101603400b1011033f0b1100009a07"],
+    [0xF512B0, "050600002610101e03410b101a03430b1014036f0b100f03390b1100009b07"],
+  ] as const
+  for (const [site, hex] of expected) {
+    const code = prompts.find(p => p.address === site)!
+    assert.equal(Buffer.from(code.data).toString("hex"), hex)
+    assert.equal(code.data.length, 6 + code.data[0] * 5)
+    assert.ok(code.data.length <= 48)
+  }
+  assert.throws(() => prompt(0, 20, "A", "Q", [15]), /Unknown prompt glyph/)
+  assert.throws(() => prompt(0, 20, "B", "EXIT", [15]), /mismatched positions/)
+})
+
+test("all 43 stored window-fragment IDs have F7 table value 2", () => {
+  const raw = Buffer.from(fragments.find(p => p.address === 0xF7EAAA)!.data)
+  assert.equal(raw.length, 43 * 2)
+  const byId = new Map(table.map(p => [p.address - 0xF77000, p.data[0]]))
+  for (let i = 0; i < raw.length; i += 2) assert.equal(byId.get(raw.readUInt16LE(i)), 2)
+})
+
 test("shop and alchemy checks retain distinct exits for their upper bounds", () => {
   const shop = menu.find(p => p.address === 0xCE8E98)!
   assert.deepEqual(shop.data.slice(4), [0xC9, inventoryLimit + 1, 0x30, 12])
@@ -95,11 +121,27 @@ if (process.env.SOE_ROM) {
     })
   })
 
+  test("menu prompt resources match the US sprite directory and renderer", () => {
+    const pointer = (directory: number, id: number) => base.readUIntLE(directory - usa.start + id * 3, 3)
+    // Uncompressed 8x8 letter resources use the $D10000 base.
+    assert.deepEqual(Object.values(glyphIds).map(id => 0xD10000 + pointer(0xD80000, id)),
+      [0xD34E56, 0xD34E36, 0xD34D76, 0xD34EB6, 0xD35122, 0xD34D56, 0xD34ED6, 0xD34E76, 0xD35182])
+    // The three button resources are compressed 16x16 sprites.
+    assert.deepEqual(Object.values(buttonIds).map(id => pointer(0xEC0000, id) & 0x800000), [0x800000, 0x800000, 0x800000])
+    assert.deepEqual(Object.values(buttonIds).map(id => 0xD90000 + (pointer(0xEC0000, id) & 0x7FFFFF)),
+      [0xE0428A, 0xE0421A, 0xE042FA])
+    assert.equal(base.subarray(0xD88D6, 0xD88DA).toString("hex"), "22339080") // native draw JSL
+    assert.equal(base.subarray(0xA4FC, 0xA500).toString("hex"), "bf0100d8") // 8x8 directory
+    assert.equal(base.subarray(0x9742, 0x9746).toString("hex"), "bf0100ec") // 16x16 directory
+  })
+
   test("every populated F7 offset from $04EF has a matching dialogue pointer", () => {
     const pointers = new Set(modules(base).filter(m => m.name.startsWith("dialogue/bank-"))
       .flatMap(m => m.patches.map(p => p.address - 0xD1D000)))
     const later = table.filter(p => p.address >= 0xF774EF)
     assert.equal(later.length, 2174)
     for (const p of later) assert.ok(pointers.has(p.address - 0xF77000))
+    const ids = Buffer.from(fragments.find(p => p.address === 0xF7EAAA)!.data)
+    for (let i = 0; i < ids.length; i += 2) assert.ok(pointers.has(ids.readUInt16LE(i)))
   })
 }

@@ -9,16 +9,34 @@ function readers(target: number, ...operands: number[]) {
   ])
 }
 
-// Keep glyph numbers explicit until the font lookup is traced.
-type Glyph = [x: number, tile: number]
-function prompt(site: number, width: number, button: number, glyphs: Glyph[]) {
-  if (glyphs.length > 7) throw Error("Prompt exceeds its 48-byte slot")
-  return write(site, glyphs.length + 1, 6, 0, 0, width, 16,
-    ...glyphs.flatMap(([x, tile]) => [0x10, x, 3, tile, 0x0B]),
-    0x11, 0, 0, button, 7)
+// Sprite resource IDs, not VRAM tile numbers. See docs/mappings.md#menu-prompt-sprites.
+// The native renderer at $809033 selects the 8x8 ($D80000) or 16x16 ($EC0000)
+// directory from record flag bit 0. These glyphs and icons were checked in the US ROM.
+export const glyphIds = {
+  A: 0x0B40, C: 0x0B3F, E: 0x0B39, I: 0x0B43, L: 0x0B6C,
+  N: 0x0B38, S: 0x0B44, T: 0x0B41, X: 0x0B6F,
+} as const
+export const buttonIds = { A: 0x079B, B: 0x079A, Y: 0x079C } as const
+
+function sprite(attributes: number, x: number, y: number, id: number) {
+  return [attributes, x, y, ...little(id)]
 }
 
-const short: Glyph[] = [[30, 0x41], [26, 0x43], [20, 0x6F], [15, 0x39]]
+// Header: sprite count, first record offset, clipping X/Y, width and height.
+// Keep the original drawing order (rightmost letter first, then button).
+export function prompt(site: number, width: number, button: keyof typeof buttonIds, label: string, positions: number[]) {
+  if (label.length !== positions.length || label.length > 7)
+    throw Error("Prompt exceeds its 48-byte slot or has mismatched positions")
+  const letters = [...label].map((letter, i) => {
+    const id = glyphIds[letter as keyof typeof glyphIds]
+    if (id === undefined) throw Error("Unknown prompt glyph " + letter)
+    return sprite(0x10, positions[i], 3, id)
+  })
+  return write(site, label.length + 1, 6, 0, 0, width, 16,
+    ...letters.reverse().flat(), ...sprite(0x11, 0, 0, buttonIds[button]))
+}
+
+const exitPositions = [15, 20, 26, 30]
 const first = 0xF51220
 const second = 0xF51250
 const third = 0xF51280
@@ -33,8 +51,8 @@ export default [
   ...readers(second, 0xCD88DB, 0xCD948B, 0xCD9776, 0xCD9A62, 0xCDBD90),
   ...readers(third, 0xCDD4D3),
   ...readers(fourth, 0xCDD933),
-  prompt(first, 47, 0x9B, [[39, 0x41], [35, 0x3F], [30, 0x39], [25, 0x6C], [20, 0x39], [15, 0x44]]),
-  prompt(second, 38, 0x9A, short),
-  prompt(third, 50, 0x9A, [[42, 0x6C], [37, 0x39], [32, 0x3F], [27, 0x38], [22, 0x40], [17, 0x3F]]),
-  prompt(fourth, 38, 0x9B, short),
+  prompt(first, 47, "A", "SELECT", [15, 20, 25, 30, 35, 39]),
+  prompt(second, 38, "B", "EXIT", exitPositions),
+  prompt(third, 50, "B", "CANCEL", [17, 22, 27, 32, 37, 42]),
+  prompt(fourth, 38, "A", "EXIT", exitPositions),
 ]

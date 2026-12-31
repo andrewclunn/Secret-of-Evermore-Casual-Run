@@ -10,8 +10,9 @@ function style(frame: number, color: number): Instruction[] {
   return [["LDA_imm", frame], ["STA_long", border], ["LDA_imm", color], ["STA_long", palette]]
 }
 
-// All words are aligned like display IDs. Their consumer is still unknown.
-const words = [
+// All 43 values are actual dialogue IDs with F7 table value 2 (ROM-backed test).
+// Their consumer is still unknown; do not infer what value 2 means.
+const dialogueIds = [
   0x0D11, 0x0D23, 0x10D4, 0x1200, 0x1218, 0x123C, 0x129F, 0x12B4,
   0x12D2, 0x12DE, 0x15F0, 0x1602, 0x1608, 0x162C, 0x164A, 0x1650,
   0x1674, 0x1689, 0x169E, 0x16F2, 0x1701, 0x1704, 0x1770, 0x1AAF,
@@ -36,5 +37,5 @@ export default [
     ["JSL", 0x8CAC16], ["LDA_long", border], ["STA_Y", 0x26],
     ["PLB"], ["PLY"], ["PLX"], ["PLP"], ["RTL"],
   ]),
-  write(0xF7EAAA, ...words.flatMap(id => little(id))),
+  write(0xF7EAAA, ...dialogueIds.flatMap(id => little(id))),
 ]

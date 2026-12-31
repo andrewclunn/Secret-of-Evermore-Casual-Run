@@ -1,7 +1,9 @@
 import { hook, routine, type Instruction } from "../../src/cpu.ts"
 
 // The $006000 stream resembles DSP-1 commands 02 and 0A. See docs/mappings.md.
-// Keep the stored code separate from the question of whether it is called.
+// A static long-call scan finds only $F7EF0F -> $F7EC00 and
+// $C0C9CE -> $F7EF40. No entry to $F7EF00 or $F7EE00 was found;
+// indirect calls or actual hardware execution still require a runtime trace.
 const port = 0x006000
 const firstLine = 0x7E32F6
 const rows = 224

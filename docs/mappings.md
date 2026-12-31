@@ -2,7 +2,7 @@
 
 This index pairs Casual Run edits with evidence for the US cartridge layout. Upstream links pin the exact revisions inspected. Expansion addresses belong to this hack. A reference for a native format does not establish what a relocated block does.
 
-Use the generated TSV to find which module owns an address. For example, CPU `$FCEB70` corresponds to file offset `$3CEB70`. The CPU column uses canonical HiROM banks `$C0–$FF`. Upstream code often uses mirrors such as `$928000` for `$D28000`. Only convert known ROM addresses this way. The [original ASM notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L27-L81) distinguish CPU, runtime and file coordinates. For release hashes use the [verified build guide](README.md#reproduce-26).
+Use the generated TSV to find which module owns an address. For example, CPU `$FCEB70` corresponds to file offset `$3CEB70`. The CPU column uses canonical HiROM banks `$C0–$FF`. Upstream code often uses mirrors such as `$928000` for `$D28000`. Only convert known ROM addresses this way. The [original ASM notes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L27-L81) distinguish CPU, runtime and file coordinates. For release hashes use the [verified build guide](README.md#build-and-verify-the-current-development-version).
 
 ## Maps
 
@@ -92,6 +92,26 @@ Start with [new-game-plus.ts](../baserom/events/new-game-plus.ts). The entry at 
 Both scripts clear 78 words. They clear `$225D` and `$225F` first, then every second address from `$2264` through `$22FC` except `$22DA`. This gap preserves the two bytes containing [weapon ownership and two Horace flags](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L987-L1003) during that loop. Both paths clear flags `$0530–$0537`, then call [the door reset](../baserom/pyramid/doors.ts) at `$FA8240`. It calls `$FC8000` and clears the four Pyramid latches.
 
 To trace a later effect of `$048C`, compare [the two scene variants](../baserom/events/scene-variants.ts) at `$F7E100`. The short path skips the spear-loss text. Both paths clear `$04E0` at `$F7E12F`.
+
+### Timeline initialization
+
+[Timeline source](../baserom/events/timeline.ts) stores two near-identical scripts. The direct event call at `$DA879A` is `29 00 80 15` and targets `$FD8000`. The packed pointer for `$FC801E` is `1E 00 15` (or canonical `1E 00 35`); searching the built ROM finds only occurrences in unchanged cartridge data at `$C7E2A4/$E2ED0D/$E59B0F`, none preceded by direct-call opcode `$29`. No direct caller has been established for that alternate body. Indirect/script-directory dispatch remains possible. The `$D475C5` match for the other pointer also lies in unchanged cartridge data; unlike `$DA879A`, it is not a demonstrated call site.
+
+The event flag identifier is a bit offset from WRAM `$2258`: byte address = `$2258 + (ID >> 3)`; mask = `1 << (ID & 7)`. The following names are drawn from the pinned [SoEScriptDumper flag map](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L863-L1083). They identify native states, not newly verified timeline effects.
+
+| ID | WRAM byte/mask | Native name |
+| --- | --- | --- |
+| `$0423` | `$22DC/$08` | Windwalker unlocked |
+| `$0428` | `$22DD/$01` | Verminator defeated |
+| `$0028` | `$225D/$01` | Camellia call beads |
+| `$0424–$0426` | `$22DC/$10,$20,$40` | Gave away Gauge, Wheel, Diamond Eyes |
+| `$046B` | `$22E5/$08` | Windwalker landing (set before loading fire pit from overworld) |
+| `$0475` | `$22E6/$20` | Storage room light |
+| `$04D0` | `$22F2/$01` | In credits |
+| `$0064` | `$2264/$10` | Queen's Key (shared reset at `$FC8000`) |
+| `$048C` | `$22E9/$10` | Killed robots with no ammo left (separate reset paths) |
+
+The reference describes `$04A5/$04B0` only as unknown professor lab intro/outro flags and `$04CE` tentatively as an outro flag; these remain numeric. Other unnamed flag IDs and the runtime words at `$2355/$2356/$237B/$237D` still need debugger traces. In particular, the alternate body writes a word at `$2355`, which overlaps `$2356`; the other path writes one byte. The initializer difference at `$046B` and the separate NG+ reset discrepancy at `$048C` remain deferred gameplay verification, not corrected by these labels.
 
 ### Shops and save points
 
@@ -187,6 +207,33 @@ The two [level curves](../baserom/progression/experience.ts) are mapped from the
 The shop and [loot tests](../baserom/events/inventory-limits.ts) now share one inventory limit. With a limit of 9, the shop increments the eight-bit count at `$2315 + X` and compares it with 10. The loot script compares the sum against 9. Keep the two comparisons distinct. The hut checks have their own constant.
 
 [Native controller paths](../baserom/controls/native-input.ts) use the assigned Dog pad at `$FC` and the Boy pad at `$0EC6`. Both [sniff checks](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L4954-L5021) use R alone, leaving L for transformation. The two branches immediately following [charge](../baserom/controls/stamina.ts) depend on the flags left by the helper's final BIT. The [reflection hooks](../baserom/engine/hooks.ts) include the padding through the last displaced instruction. Compare the full span when porting.
+
+#### Menu prompt sprites
+
+The [prompt module](../baserom/menu/prompts.ts) now uses literal labels and named button icons. The ten redirected pointer operands still select the same four lists; the original renderer is unchanged.
+
+| List | Label and icon | Header width | Sprite count |
+| --- | --- | ---: | ---: |
+| `$F51220` | SELECT / A | 47 | 7 |
+| `$F51250` | EXIT / B | 38 | 5 |
+| `$F51280` | CANCEL / B | 50 | 7 |
+| `$F512B0` | EXIT / A | 38 | 5 |
+
+**Reader trace (clean USA ROM).** At `$CD88BD–$CD88D6`, the menu loads the original SELECT list pointer into direct-page `$26/$28`, the OAM attribute base `$38` into `$06`, and screen X/Y into `$02/$04`. It calls `$809033` (canonical `$C09033`); the next prompt tail-calls the same renderer at `$CD88F3`. The renderer loads the count at `$C09039`, uses header bytes +2/+3 as signed X/Y offsets and +4/+5 as width/height for clipping at `$C0905A–$C090EF`, and reads the first record offset at `$C090F8`. The fully visible fast path at `$C092EB` uses the same record layout.
+
+| Offset | Meaning |
+| --- | --- |
+| Header +0 | Sprite count |
+| Header +1 | Offset of the first record (6 for these lists) |
+| Header +2/+3 | Signed clipping origin X/Y |
+| Header +4/+5 | Clipping width/height |
+| Each record +0 | Attribute template; bit 0 selects 16×16 rather than 8×8, tested at `$C09118–$C0911B`. Other bits are not fully mapped. Preserve `$10/$11`. |
+| Each record +1/+2 | Signed sprite X/Y relative to caller coordinates |
+| Each record +3/+4 | Little-endian **sprite resource ID**, not a final VRAM tile number |
+
+The record loop advances five bytes (`SEP #$31` sets carry, then `ADC #$04` at `$C09109`). At `$C09159` the two-byte resource ID is stored in `$DD`. If the 8×8 sprite is not cached, `$C091B1` calls `$C0A4B5`; at `$C0A4F5–$C0A50F` that reader triples the ID and indexes the three-byte directory at `$D80000`. The equivalent 16×16 path calls `$C096FE` and indexes `$EC0000` at `$C0973B–$C09755`. Both paths build OAM entries at `$7EABDE + index` (see `$C091B6` and `$C09295`). This matches the [SoETilesViewer sprite directory implementation](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/spriteblock.h#L127-L154) and its [8×8 / 16×16 decoder](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/spriteblock.h#L74-L123).
+
+The uncompressed 8×8 sprite directory uses offsets from `$D10000`. The resources for letters have been visually identified in the clean dump: A `$0B40`, C `$0B3F`, E `$0B39`, I `$0B43`, L `$0B6C`, N `$0B38`, S `$0B44`, T `$0B41`, X `$0B6F`. The 16×16 directory uses offsets from `$D90000`; the high pointer bit marks compressed data. The verified icon IDs are B `$079A`, A `$079B`, Y `$079C` (resources `$E0421A/$E0428A/$E042FA`). Glyphs are specified in reading order in the TypeScript; they are encoded right-to-left to preserve original sprite draw order. No graphics assets were changed. See the [byte and directory regression tests](../test/engine-data.test.ts).
 
 ### Alchemy families
 
@@ -287,12 +334,11 @@ For a port, compare 56 callers to the indexed instructions in the clean ROM. Loc
 | Range or module | Known boundary | Next evidence to collect |
 | --- | --- | --- |
 | [Window checks](../baserom/dialogue/window-checks.ts) | `$CCD991` calls `$F76900`. A separate comparison sequence at `$F76938` matches [the D2 window dimensions](../baserom/dialogue/inline-windows.ts). | Trace entry into the comparison sequence. Its fourth case ends after the last compare in the [2.6 source](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L36713-L36726). Keep that boundary intact. |
-| [Window fragments](../baserom/dialogue/window-fragments.ts) | The active resolver returns at `$F7EA51`. The [neighboring bytes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41635-L41687) include palette writes and 43 words from `$F7EAAA` to `$F7EAFF`. | Find an actual read of those words before using them as display IDs. |
-| [Raster routines](../baserom/graphics/raster.ts) | `$F7EC00` reads eight bytes per row for 224 rows and writes to `$7FD000` and `$7FD380`. Compare the [DSP-1 command layout](https://snes.nesdev.org/wiki/DSP-1) with [the stored sequence](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41790-L41999). | Trace entry into `$F7EF00` or `$F7EC00` before assuming hardware use. The confirmed call at `$C0C9CE` targets a separate routine at `$F7EF40`. |
+| [Window fragments](../baserom/dialogue/window-fragments.ts) | The active resolver returns at `$F7EA51`. The [neighboring bytes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41635-L41687) include palette writes and 43 words from `$F7EAAA` to `$F7EAFF`. All 43 match dialogue pointer IDs and have value 2 in the F7 stride table ([test](../test/engine-data.test.ts)). No direct long call to `$F7EA53` or long LDA/LDA,X read of the table start was found. | Identify the actual reader and the meaning of table value 2; correlation alone does not identify a style. |
+| [Raster routines](../baserom/graphics/raster.ts) | `$F7EC00` reads eight bytes per row for 224 rows and writes to `$7FD000` and `$7FD380`. Compare the [DSP-1 command layout](https://snes.nesdev.org/wiki/DSP-1) with [the stored sequence](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41790-L41999). | A scan for JSL/JML long targets (canonical and mirrored) finds only the jump at `$F7EF0F → $F7EC00` and the call at `$C0C9CE → $F7EF40`. No direct long caller of `$F7EF00/$F7EE00` was found. Trace indirect dispatch and hardware access before assuming execution. |
 | [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | All 2,174 populated offsets from `$04EF` onward match [dialogue pointers](../src/text.ts). The preceding 217 entries all contain 3. The [test](../test/engine-data.test.ts) checks the later offsets against the build. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
 | [Pyramid, Market and White Castle records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
-| [Timeline routines](../baserom/events/timeline.ts) | The order and widths of the writes are known. | Identify callers of the two initialization bodies and confirm the remaining [flag labels](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L824-L1065). |
-| [Menu prompts](../baserom/menu/prompts.ts) | Ten readers load the offset into `$26` and bank into `$28`. The four lists use five-byte records. | Trace the draw call following `$CD88BD` to identify glyph numbers and button tiles. See [the original records](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L27972-L28034). |
+| [Timeline routines](#timeline-initialization) | `$DA879A` calls `$FD8000`; nine named native flag states mapped. No direct call to `$FC801E` found. | Trace alternate entry and remaining unnamed flags/variables. |
 | [Disabled calls](../baserom/engine/native-calls.ts) | One call targets a tile writer at `$8CB05F`. Eight target `$8C81FD`, which writes to ports `$2140` and `$2142`. Two target `$8C82DC`, which forwards the parameter with command 4. | Use the [US instruction checks](../test/engine.test.ts) to locate callers and trace the original destinations before assigning gameplay effects. |
 | [Bank C1](../baserom/engine/unresolved.ts) | The [two matching edits](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L232-L250) at `$C105E9` and `$C1062B` leave byte +2 intact. A separate three-byte edit starts at `$C183DA`. | Locate the loader for each block before interpreting its bytes as instructions. |
 | [Bank DC](../baserom/engine/unresolved.ts) | The [high-byte change](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L12930-L12933) at `$DCD56F` changes `$08A3` to `$17A3`. It fits the [15-bit color format](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/colormap.h#L14-L24). | Confirm the palette transfer and destination before naming a sprite or a color slot. |

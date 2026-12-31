@@ -5,11 +5,11 @@ The TypeScript conversion reproduced Casual Run 2.6 before the first intentional
 ## Remaining ROM mappings
 
 - [ ] Identify the readers and value meanings of the F7 table at `$F7700F–$F7932B`. The later 2,174 populated offsets match dialogue IDs. [Source](baserom/expansion/stride-F7.ts)
-- [ ] Trace entry into the window comparison at `$F76938`, including its partial fourth case, and the fragments and 43 words after `$F7EA51`. [Checks](baserom/dialogue/window-checks.ts) · [Fragments](baserom/dialogue/window-fragments.ts)
-- [ ] Establish whether the raster routines at `$F7EC00` and `$F7EF00` are called and how their outputs are consumed. [Source](baserom/graphics/raster.ts)
+- [ ] Trace entry into the window comparison at `$F76938`, including its partial fourth case, and locate the reader of the fragments after `$F7EA51`. All 43 words are dialogue IDs with F7 table value 2; meaning of the value/consumer still unknown. [Checks](baserom/dialogue/window-checks.ts) · [Fragments](baserom/dialogue/window-fragments.ts)
+- [ ] Establish whether the raster routines at `$F7EC00` and `$F7EF00` execute and how outputs are consumed. Static long-call scan found only `$F7EF0F → $F7EC00`; the live hook to `$F7EF40` is separate. [Source](baserom/graphics/raster.ts)
 - [ ] Map the three words of Pyramid, Market and White Castle records to their actual graphics/collision consumers. [Sources](baserom/maps/data/)
-- [ ] Identify callers of the two timeline initialization scripts and finish naming their flags and variables. [Source](baserom/events/timeline.ts)
-- [ ] Decode the five-byte menu prompt entries, glyph IDs and button tiles by tracing the draw routine after `$CD88BD`. [Source](baserom/menu/prompts.ts)
+- [ ] Trace the alternate timeline initializer at `$FC801E` and finish naming its unknown flags/variables. The other body has a confirmed call at `$DA879A → $FD8000`; upstream native flag names are now mapped. [Source](baserom/events/timeline.ts)
+- [x] Decode the five-byte menu prompt entries and name the SELECT, EXIT and CANCEL glyphs and A/B/Y icons. Traced native renderer and resource directory lookups; converted the code without changing ROM bytes. [Source](baserom/menu/prompts.ts) · [Mapping](docs/mappings.md#menu-prompt-sprites)
 - [ ] Confirm the runtime effects of the disabled calls to `$8CB05F`, `$8C81FD` and `$8C82DC`. [Source](baserom/engine/native-calls.ts)
 - [ ] Identify the loaders for the edits at `$C105E9`, `$C1062B` and `$C183DA`, and the palette destination (if confirmed) of the change at `$DCD56F`. [Source](baserom/engine/unresolved.ts)
 - [ ] Resolve remaining event and actor mappings, especially the six script-pointer exceptions at `$F00790`, the `$32F0` controller override, native NPC IDs, shop item IDs and the two separate armor words. [Events and actor selection](docs/mappings.md#events) · [Equipment](docs/mappings.md#equipment-and-combat)
