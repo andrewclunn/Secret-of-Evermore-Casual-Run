@@ -51,3 +51,7 @@ export const answer = (temporary: boolean, ramOffset: number) =>
   [temporary ? 0x1D : 0x1C, ...little(ramOffset), 0x30, 0xAC]
 export const delay = (frames: number) => frames <= 255
   ? [0xA7, ...little(frames, 1)] : [0xA8, ...little(frames)]
+
+// Opcode $BA uses the native spawn directory ($CEB55A), not a character record index.
+export const spawnNpc = (id: number, x: number, y: number) =>
+  [0xBA, ...little(id, 1), ...little(x, 1), ...little(y, 1)]

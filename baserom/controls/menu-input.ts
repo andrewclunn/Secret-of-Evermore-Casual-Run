@@ -1,5 +1,7 @@
 import { routine, type Instruction } from "../../src/cpu.ts"
 
+import { shortcutPad1Override } from "./state.ts"
+
 const assignment = 0xF2
 const pad1 = 0xF6
 const pad2 = 0xFA
@@ -59,9 +61,9 @@ export default [
   routine(menu, event, [
     ...owners(), ...choosePad(), "first", ["LDA_dp", pad1], ["RTS"], "second", ["JMP", 0x0328],
   ]),
-  // The second exit also checks $32F0. Keep this separate from a direct pad 2 read.
+  // Ring shortcuts temporarily override this pad 2 read. Consumption is unchanged.
   routine(0xF00328, 0xF00334, [
-    ["LDA", 0x32F0], ["BEQ", "second"], ["LDA_dp", pad1], ["BRA", "done"],
+    ["LDA", shortcutPad1Override], ["BEQ", "second"], ["LDA_dp", pad1], ["BRA", "done"],
     "second", ["LDA_dp", pad2], "done", ["RTS"],
   ]),
   routine(event, combined, actor(0xEC)),

@@ -139,13 +139,41 @@ The former D2–DB bank files are now organized by feature. Search for the CPU a
 | --- | --- |
 | Loot and hut limits | [Inventory comparisons](../baserom/events/inventory-limits.ts) start at `$D2A5EC` with a 46-byte stride. Each tests a counter at `$2315–$231B` plus the word at `$2461` against 9. In this [expression](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L796-L827), `$29` pushes the value and `$39` encodes 9. Compare the [2.6 operand changes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L6167-L6196). The two hut comparisons are retained separately because [New Game Plus](../baserom/events/new-game-plus.ts) redirects the original entry. |
 | Mansion exterior | [Map 03](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L162-L166) uses [the sequence at $D2EF99](../baserom/events/mansion-exterior.ts). Opcode [1B](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1477-L1493) writes coordinates scaled by eight. [Walking](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1930-L1944), [facing](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1985-L1998) and [waiting](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1563-L1580) use entity operands. Keep the two consecutive display IDs `$0558` and `$055B` in one window and resume at `$D2F022`. Confirm entity 2 in an emulator before naming it. |
-| Shops | [Prices](../baserom/events/prices.ts) groups eight [stock instructions](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2128-L2147) by selector. Edit the third column to change the 16-bit price. Item IDs here are shop operands. Verify them against the shop renderer before substituting equipment IDs. |
+| Shops | [Prices](../baserom/events/prices.ts) groups eight [stock instructions](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2128-L2147) by selector. Edit the third column to change the 16-bit price. The [shop item directory](#native-shop-item-ids) translates these operands; they are not equipment record IDs. |
 | Monk and market | The [monk](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L378-L382) uses the same 500 for the [funds check](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1273-L1293) and [deduction](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2037-L2053). The [hidden sale](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L406-L411) computes `$2447 = $2312 × 0 + 100` and branches to `$D5E8C6`. Its eligibility check still includes the flag alternative at `$2258` bit 1. |
 | Save prompt | [Save points](../baserom/events/save-points.ts) owns the directory entry `$D28294 + $0B91 = $D28E25`. It contains the three-byte canonical pointer to `$F69500`. The other callers use opcode `$29` before the pointer. Check the [original entry](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L6015-L6035) before porting. |
-| Scene conditions | [Native scenes](../baserom/events/native-scenes.ts) covers the NPC spawn edits, [Tiny's gate](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L378), trigger IDs `$F0` and `$F3` and [Tinker](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L487). Keep the zero-distance branch at `$D98C25` and the [duplicated test](../baserom/events/scene-variants.ts) at `$D895D3` for 2.6 parity. Their gameplay effects still need tracing. |
+| Scene conditions | [Native scenes](../baserom/events/native-scenes.ts) covers the [NPC spawn edits](#native-npc-spawn-ids), [Tiny's gate](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L378), trigger IDs `$F0` and `$F3` and [Tinker](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L487). Keep the zero-distance branch at `$D98C25` and the [duplicated test](../baserom/events/scene-variants.ts) at `$D895D3` for 2.6 parity. Their gameplay effects still need tracing. |
 | Dialogue | [Inline windows](../baserom/dialogue/inline-windows.ts) preserves fixed slots. [Relocated windows](../baserom/dialogue/windows.ts) pairs each of 31 original callers with its expansion entry. The first two omit the leading `$5A`. [Final scenes](../baserom/dialogue/final-scenes.ts) controls whether a message opens a preset and whether it clears afterwards. See the [display opcodes](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L1826-L1852). |
 
 The [native event tests](../test/native-events.test.ts) check branch destinations, paired callers and the mansion scene boundary. With `SOE_ROM` set they also compare the nine limit expressions and eight stock operands to the original US ROM.
+
+### Native NPC spawn IDs
+
+Opcode [BA](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2679-L2687) takes three bytes: spawn ID, X and Y (map units). The native handler at `$CCDCD9` doubles the first byte and looks up a word in `$CEB55A`; the word identifies a character record in bank CE. The actor constructor at `$CFB0B8–$CFB0C3` stores the record offset at actor +$60. This is a different ID space from the 74-byte character records.
+
+| Spawn ID | Character record | Native record name |
+| --- | --- | --- |
+| `$08` | `$CEB87E` | Old woman |
+| `$26` | `$CED2CC` | Skelesnail |
+| `$56` | `$CEC04C` | Legendary Viking |
+
+[Native scenes](../baserom/events/native-scenes.ts) removes the Skelesnail load at `$D3AD75` (map `$59`, Quicksand desert; coordinates `$1B,$71`) using four no-ops. At `$D4E267` (map `$51`, village huts), the original Old woman load becomes Legendary Viking, at the unchanged coordinates `$33,$11`. The hut selector is `$234B == 2` and talk script `$1848` remains unchanged. The names identify the ROM records, not a verified in-game NPC appearance or dialogue. See the [native event tests](../test/native-events.test.ts).
+
+### Native shop item IDs
+
+Opcode [89](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2128-L2147) evaluates the item expression at `$CCE2C3` and uses the byte table at `$CCE311` to translate it to a selector in `$0B95`; the price goes to `$0BC5`. IDs below 8, below $30, and $30 or higher select item, equipment, and ingredient lists respectively. For equipment the even selector is a byte offset into the word directory at `$C43894`. The resulting bank C4 record has a name pointer at +4. For an ingredient, the code at `$CE9C3D` reads a word from `$C45B10 + 2 × selector`; that word indexes the menu-object directory at `$CE8000`. The first record word points to its name in bank C4.
+
+| Shop operand | Selector | Record name | Casual Run price |
+| --- | --- | --- | --- |
+| `$28` | `$42` | Dragon's Claw | 1,900 |
+| `$10` | `$12` | Shining Armor | 1,800 |
+| `$1C` | `$2A` | Knight's Helm | 1,900 |
+| `$13` | `$18` | Virtual Vest | 28,800 |
+| `$1F` | `$30` | Brainstorm | 26,400 |
+| `$2B` | `$48` | Virtual Glove | 28,800 |
+| `$3C` | `$0C` | Feather | 600 (two shop entries) |
+
+Feather selects menu-object offset `$0126`, record `$CE83B4`, name at `$C46CE4`. Compare the [ingredient IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L656-L678). The named constants in [prices.ts](../baserom/events/prices.ts) retain the original encoded widths and eight stock sites.
 
 ### New Game Plus
 
@@ -395,13 +423,24 @@ The HUD helper at `$F00900` saves the VRAM address in `$FC` and accepts tile IDs
 | Combined pads | `$F0097A` | `$F009E5` |
 | Script actor at `$4C` | `$F0098B` | `$F00A00` |
 
-The pad 2 read exit jumps to `$F00328`. When `$32F0` is nonzero it reads pad 1 instead. The consume path still clears pad 2. Trace writes to `$32F0` before assigning a gameplay meaning to this override. See the [original selector](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14188-L14205).
+The pad 2 read exit jumps to `$F00328`. When `$32F0` is nonzero it reads pad 1 instead. The [ring shortcut handlers](../baserom/controls/rings.ts) at `$F50000/$F50100` clear that word on the enabled-controller path before testing Start, X and Y. Their shared opener at `$F50200` sets the menu owner to Boy (`$05A7 = $4E89`), sets bit 1 at `$05A9` and writes 1 to `$32F0`. The named [shortcut override](../baserom/controls/state.ts) ties these paths together. The consume path still clears pad 2 when the normal routing selects pad 2; test this asymmetry with swapped ownership before changing it. See the [original selector](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14188-L14205).
 
 ### Event actor selection
 
 [Actor selection](../baserom/controls/actor-selection.ts) keeps a pending actor at `$EA` and a current actor at `$EC`. Both resolvers fall back to the leader at `$0F42` when their source is zero. The [script dumper](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L469-L485) identifies operand `$52` as the controlled character and `$50` as Boy. The engine shifts the byte left once, so the reader at `$F00640` tests `$A4` and the one at `$F00700` also accepts `$A0`.
 
-The [exception check](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14305-L14332) at `$F00790` forces the leader for six low words of the script pointer at `$82` — `$EC6C`, `$EDA8`, `$C4F0`, `$C881`, `$C2C7` and `$C08F`. Capture the bank at `$84` and the calling event before labeling these as specific scenes.
+The [exception check](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L14305-L14332) at `$F00790` forces the leader for six low words of the script cursor at `$82`. The native VM at `$CCD0A6–$CCD0AF` fetches an opcode and advances the cursor before dispatch. Each identified cursor follows opcode [BE (disable Dog)](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2689-L2705). Its handler at `$CCDB20` reaches the patched actor-selection path. The six native step triggers and cursor positions are:
+
+| Scene | Map | Trigger | Entry | Cursor after BE |
+| --- | --- | --- | --- | --- |
+| Desert of Doom south shuttle | `$1B` | `$03FF` | `$D6EC38` | `$D6EC6C` |
+| Desert of Doom north shuttle | `$1B` | `$03FC` | `$D6ED74` | `$D6EDA8` |
+| Ebon Keep fire pit | `$39` | `$0840` | `$DAC43F` | `$DAC4F0` |
+| Prehistoria fire pits | `$36` | `$0777` | `$D7C7E2` | `$D7C881` |
+| Nobilia fire pit | `$3A` | `$0846` | `$D7C220` | `$D7C2C7` |
+| Crustacia fire pit | `$04` | `$002A` | `$D7BFE8` | `$D7C08F` |
+
+The first two disable Dog directly in the trigger; the other four do so in shared helpers beginning two bytes before the listed cursor (BC BE). Each helper has two argument-bearing AF calls from its trigger script: `$DAC461/$DAC4A9`, `$D7C7FF/$D7C83E`, `$D7C23D/$D7C280`, and `$D7C005/$D7C048`, respectively. See [argument-bearing calls](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2521-L2549). The named table in [actor-selection.ts](../baserom/controls/actor-selection.ts) generates the original comparison sequence. It still compares only the low word; the runtime bank at `$84` is not checked and possible aliases have not been ruled out.
 
 ## Equipment and combat
 
@@ -411,10 +450,17 @@ Start with [equipment.ts](../baserom/combat/equipment.ts) to change a value. All
 | --- | --- |
 | Weapon power | Add the even [weapon ID](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L743-L757) to `$C43874`. The word there gives a bank `$C4` offset. Bone Crusher (`$02`) starts at `$C438E6`. The next eleven records follow at 36-byte intervals. Power is at +0 and the name pointer at +2. |
 | Cryo-Blast | The Bazooka path at `$CF8465` uses `$C4388E` plus the ammunition index. Index 4 points to `$C43ADE`. |
-| Helmets and arm guards | The edited rows start at `$C43B8E` and `$C43C06`. Both words at +0 and +2 change together. The name pointer at +4 and the rest of each ten-byte record stay intact. Compare the [inventory IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L693-L716). Trace each word separately before giving the two stats distinct meanings. |
+| Helmets and arm guards | The edited rows start at `$C43B8E` and `$C43C06`. Both words at +0 and +2 change together. The name pointer at +4 and the rest of each ten-byte record stay intact. Compare the [inventory IDs](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L693-L716). The first is used for effective defense and the second for the equipment comparison display; see [armor record words](#armor-record-words). |
 | Charms | [Bonuses](../baserom/combat/bonuses.ts) use [inventory flags](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/data.h#L896-L912). Armor Polish adds one eighth, Moxa Stick adds half and Silver Sheath adds one quarter of weapon power when the word at `$C459DC + X` is zero. The shifts discard fractions. |
 
 [Weapon experience](../baserom/progression/weapon-experience.ts) saves the equipped ID, temporarily equips each member of the selected family when a group award applies, then restores the ID. The [original routine](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L524-L612) shares its exit across several branches. Keep the zero flag from the Bazooka comparison through the second equality check.
+
+### Armor record words
+
+- **+0: equipped defense contribution.** Boy's body armor, helmet and armwear record offsets are at `$0AC0/$0AC2/$0AC4`. The native routine at `$CF84B4–$CF84F0` sums their +0 words (at `$CF84BD/$CF84C7/$CF84D1`), optionally applies the Armor Polish bonus, and adds the result to `$0A41`. Dog's corresponding routine at `$CF8640–$CF8668` reads the +0 word using `$0ABE` and adds to `$0A8B`.
+- **+2: equipment comparison display.** At `$CEA66B` the equipment menu reads +2 from the currently equipped record; at `$CEA693–$CEA698` it resolves the proposed armor from `$C43894` and reads its +2 word. Both values are sent to the number formatter `$80B21F`, separated by glyph `$005E`, and drawn at the same menu position. This establishes a separate display value, not a distinct physical/magical defense stat.
+
+[Equipment source](../baserom/combat/equipment.ts) deliberately assigns the same defense value to both words, retaining the 2.6 balance and comparison display. These are confirmed consumers; other indirect uses of the record fields are not excluded.
 
 ### Charge and action selection
 

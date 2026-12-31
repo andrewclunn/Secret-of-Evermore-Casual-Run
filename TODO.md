@@ -14,7 +14,7 @@ The TypeScript conversion reproduced Casual Run 2.6 before the first intentional
 - [x] Map the disabled native calls to the BG3 window-frame writer and APU effect commands; identify the affected command IDs and original callers. [Mapping](docs/mappings.md#disabled-native-calls)
 - [ ] Verify the visible window-frame and audible effects of the disabled calls, and the effect of the SPC700 envelope bypass in an emulator. [Source](baserom/engine/native-calls.ts) · [Audio](baserom/engine/audio.ts)
 - [x] Identify the remaining Bank C1 and DC edits: two native compressed amulet offers, the SPC700 envelope branch, and map palette family `$92` color 6 (eight initial map consumers). [Offers](docs/mappings.md#native-compressed-price-copies) · [Audio](docs/mappings.md#spc700-envelope-bypass) · [Palette](docs/mappings.md#map-palette-families)
-- [ ] Resolve remaining event and actor mappings, especially the six script-pointer exceptions at `$F00790`, the `$32F0` controller override, native NPC IDs, shop item IDs and the two separate armor words. [Events and actor selection](docs/mappings.md#events) · [Equipment](docs/mappings.md#equipment-and-combat)
+- [x] Map the six script-pointer exceptions at `$F00790`, the `$32F0` ring shortcut override, native NPC spawn IDs, shop item IDs and the two armor words. [Actor selection](docs/mappings.md#event-actor-selection) · [NPCs](docs/mappings.md#native-npc-spawn-ids) · [Shops](docs/mappings.md#native-shop-item-ids) · [Armor](docs/mappings.md#armor-record-words)
 
 ## Deferred gameplay fixes and verification
 
@@ -27,6 +27,7 @@ These include confirmed bugs, suspected issues and verification tasks. Reproduce
 - [ ] **Player 3 spell/status immunity.** Verify intended immunity and actor targeting without affecting the Boy or Dog. [Reflection](baserom/reflection/)
 - [ ] **Player 3 weapon XP.** Verify charged attacks and projectiles award XP correctly, without missing or duplicate awards. [Weapon experience](baserom/progression/weapon-experience.ts) · [Weapon actions](baserom/combat/weapon-actions.ts)
 - [ ] **Player 3 palette conflicts.** Test reflection formation, dismissal, palette restoration and Dog form changes together. [Portraits and palettes](baserom/graphics/portraits-and-palettes.ts) · [Actors](baserom/reflection/actors.ts)
+- [ ] **Ring shortcut input.** With swapped roles, verify the pad 1 read override at `$32F0` and the unchanged consume routing; check the six leader exceptions in shuttle and fire-pit travel, including the runtime cursor bank. [Menu input](baserom/controls/menu-input.ts) · [Actor selection](baserom/controls/actor-selection.ts)
 - [ ] **Player 3 cutscene interactions.** Test reflection behavior and controller ownership through cutscenes, map transitions and menu prompts. [Actor selection](baserom/controls/actor-selection.ts) · [Menu input](baserom/controls/menu-input.ts)
 
 ## Resolved in development

@@ -1,11 +1,12 @@
 import { hook, routine, type Instruction } from "../../src/cpu.ts"
 
+import { shortcutPad1Override } from "./state.ts"
+
 const buttons = { start: 0x1000, x: 0x0040, y: 0x4000 }
 const ring = { main: 0, item: 8, alchemy: 2 }
 const boy = 0x4E89
 const dog = 0x4F37
 const owner = 0x05A7
-const pending = 0x32F0
 const restoreBoy = 0x32F2
 const open = 0xF50200
 
@@ -21,7 +22,7 @@ function controller(site: number, entry: number, enabled: number, input: number)
   return [
     hook(site, entry, 48),
     routine(entry, entry + 0x5D, [
-      ["LDA_dp", 0xF2], ["BIT_imm", enabled], ["BEQ", "disabled"], ["STZ", pending],
+      ["LDA_dp", 0xF2], ["BIT_imm", enabled], ["BEQ", "disabled"], ["STZ", shortcutPad1Override],
       ...shortcut(buttons.start, input, ring.main, "item"),
       "item", ...shortcut(buttons.x, input, ring.item, "alchemy"),
       "alchemy", ...shortcut(buttons.y, input, ring.alchemy, "none"),
@@ -39,7 +40,7 @@ export default [
     ["LDA_imm", 0x1944], ["STA_long", 0x7E0B15], ["LDA_imm", 0x0E], ["STA_long", 0x7E0B17],
     ["JSL", 0x8CAC16], ["PLB"], ["REP", 0x30], ["PLY"], ["PLX"], ["PLA"], ["PLP"],
     ["LDA_imm", boy], ["STA", owner], ["LDA_imm", 2], ["TSB", 0x05A9],
-    ["LDA_imm", 1], ["STA", pending], ["RTL"],
+    ["LDA_imm", 1], ["STA", shortcutPad1Override], ["RTL"],
   ]),
 
   // Temporarily give the Dog the equipment menu, then restore the Boy on return.

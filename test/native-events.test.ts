@@ -2,11 +2,12 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { digest, usa } from "../src/rom.ts"
-import { call, pointer } from "../src/event.ts"
+import { call, pointer, spawnNpc } from "../src/event.ts"
 import { type Patch } from "../src/patch.ts"
-import prices, { amuletPrice, stock } from "../baserom/events/prices.ts"
+import prices, { amuletPrice, stock, shopItems } from "../baserom/events/prices.ts"
 import { amuletOffers, nativeAmuletOffers } from "../baserom/dialogue/native-offers.ts"
 import bankF7 from "../baserom/dialogue/bank-F7.ts"
+import nativeScenes, { npc } from "../baserom/events/native-scenes.ts"
 import limits from "../baserom/events/inventory-limits.ts"
 import mansion from "../baserom/events/mansion-exterior.ts"
 import windows from "../baserom/dialogue/windows.ts"
@@ -92,6 +93,43 @@ if (process.env.SOE_ROM) {
       const differences = data.flatMap((v, i) => v === original[i] ? [] : [[original[i], v]])
       assert.deepEqual(differences, [[0x36, 0x39]])
     }
+  })
+  test("NPC spawn IDs resolve to native character records and unchanged coordinates", () => {
+    for (const [id, record, label] of [
+      [npc.oldWoman, 0xCEB87E, "Old woman"],
+      [npc.skelesnail, 0xCED2CC, "Skelesnail"],
+      [npc.legendaryViking, 0xCEC04C, "Legendary Viking"],
+    ] as const) {
+      assert.equal(0xCE0000 + base.readUInt16LE(0xEB55A + id * 2), record)
+      const name = base.readUIntLE(record - usa.start, 3) - usa.start
+      assert.equal(base.toString("ascii", name, base.indexOf(0, name)), label)
+    }
+    assert.deepEqual([...base.subarray(0x13AD75, 0x13AD79)], spawnNpc(npc.skelesnail, 0x1B, 0x71))
+    assert.deepEqual([...at(nativeScenes, 0xD3AD75)], [0x4D, 0x4D, 0x4D, 0x4D])
+    assert.deepEqual([...base.subarray(0x14E267, 0x14E26B)], spawnNpc(npc.oldWoman, 0x33, 0x11))
+    assert.deepEqual([...at(nativeScenes, 0xD4E267)], spawnNpc(npc.legendaryViking, 0x33, 0x11))
+  })
+  test("shop operands translate through native directories to equipment and ingredient names", () => {
+    const name = (offset: number) => base.toString("ascii", offset, base.indexOf(0, offset))
+    for (const [item, selector, label] of [
+      [shopItems.dragonsClaw, 0x42, "Dragon's Claw"],
+      [shopItems.shiningArmor, 0x12, "Shining Armor"],
+      [shopItems.knightsHelm, 0x2A, "Knight's Helm"],
+      [shopItems.virtualVest, 0x18, "Virtual Vest"],
+      [shopItems.brainstorm, 0x30, "Brainstorm"],
+      [shopItems.virtualGlove, 0x48, "Virtual Glove"],
+    ] as const) {
+      assert.equal(base[0xCE311 + item], selector)
+      const record = 0x40000 + base.readUInt16LE(0x43894 + selector)
+      assert.equal(name(0x40000 + base.readUInt16LE(record + 4)), label)
+    }
+    const selector = base[0xCE311 + shopItems.feather]
+    assert.equal(selector, 0x0C)
+    const object = base.readUInt16LE(0x45B10 + selector * 2)
+    assert.equal(object, 0x0126)
+    const record = 0xE0000 + base.readUInt16LE(0xE8000 + object)
+    assert.equal(record, 0xE83B4)
+    assert.equal(name(0x40000 + base.readUInt16LE(record)), "Feather")
   })
   test("shop item operands keep their US width and only the price changes", () => {
     assert.equal(stock.length, 8)

@@ -1,15 +1,26 @@
 import { branch, end } from "../../src/event.ts"
 import { little, write } from "../../src/patch.ts"
 
+// Opcode $89 item IDs map through $CCE311, not directly to inventory IDs.
+export const shopItems = {
+  dragonsClaw: 0x28,
+  shiningArmor: 0x10,
+  knightsHelm: 0x1C,
+  virtualVest: 0x13,
+  brainstorm: 0x1F,
+  virtualGlove: 0x2B,
+  feather: 0x3C,
+} as const
+
 // $89 accepts both short literals ($E0–$EF) and explicit byte operands ($82).
 // Keep their original widths so later shop entries stay at their native addresses.
 export const stock: [site: number, item: number, price: number][] = [
   // $2457 = 9
-  [0xD2C3C4, 0x28, 1900], [0xD2C3CA, 0x10, 1800], [0xD2C3CF, 0x1C, 1900],
+  [0xD2C3C4, shopItems.dragonsClaw, 1900], [0xD2C3CA, shopItems.shiningArmor, 1800], [0xD2C3CF, shopItems.knightsHelm, 1900],
   // $2457 = 16
-  [0xD2C4A3, 0x13, 28800], [0xD2C4A8, 0x1F, 26400], [0xD2C4AD, 0x2B, 28800],
+  [0xD2C4A3, shopItems.virtualVest, 28800], [0xD2C4A8, shopItems.brainstorm, 26400], [0xD2C4AD, shopItems.virtualGlove, 28800],
   // $2459 = 13 and 14
-  [0xD2C693, 0x3C, 600], [0xD2C6B3, 0x3C, 600],
+  [0xD2C693, shopItems.feather, 600], [0xD2C6B3, shopItems.feather, 600],
 ]
 function offer(site: number, item: number, price: number) {
   const compact = [0xD2C3CA, 0xD2C3CF, 0xD2C4A3, 0xD2C4A8].includes(site)

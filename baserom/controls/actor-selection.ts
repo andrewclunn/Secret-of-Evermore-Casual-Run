@@ -11,6 +11,22 @@ const script = 0x82
 const resolvePending = 0xF00580
 const resolveCurrent = 0xF0072D
 
+// The VM has advanced past opcode $BE (disable Dog) when these native
+// shuttle/fire-pit events reach the actor hook. Keep the low-word-only match.
+export const leaderScriptExceptions = [
+  { scene: "Desert of Doom south shuttle", map: 0x1B, trigger: 0x03FF, entry: 0xD6EC38, next: 0xD6EC6C },
+  { scene: "Desert of Doom north shuttle", map: 0x1B, trigger: 0x03FC, entry: 0xD6ED74, next: 0xD6EDA8 },
+  { scene: "Ebon Keep fire pit", map: 0x39, trigger: 0x0840, entry: 0xDAC43F, next: 0xDAC4F0 },
+  { scene: "Prehistoria fire pits", map: 0x36, trigger: 0x0777, entry: 0xD7C7E2, next: 0xD7C881 },
+  { scene: "Nobilia fire pit", map: 0x3A, trigger: 0x0846, entry: 0xD7C220, next: 0xD7C2C7 },
+  { scene: "Crustacia fire pit", map: 0x04, trigger: 0x002A, entry: 0xD7BFE8, next: 0xD7C08F },
+] as const
+
+const exceptionChecks: Instruction[] = leaderScriptExceptions.flatMap(({next}, i): Instruction[] =>
+  i === leaderScriptExceptions.length - 1
+    ? [["CMP_imm", next & 0xFFFF]]
+    : [["CMP_imm", next & 0xFFFF], ["BEQ", "done"]])
+
 function consume(site: number, mode: number, owner: number, player: number, automatic: number) {
   return routine(site, site + 46, [
     ["PHA"], ["STZ_dp", 0xE8], ["LDA", mode], ["CMP_imm", 0xFFFF], ["BEQ", "automatic"],
@@ -99,9 +115,7 @@ export default [
   ]),
   // Compare only the low word of the script pointer. The caller tests Z.
   routine(0xF00790, 0xF007AF, [
-    ["LDA_dp", script], ["CMP_imm", 0xEC6C], ["BEQ", "done"], ["CMP_imm", 0xEDA8], ["BEQ", "done"],
-    ["CMP_imm", 0xC4F0], ["BEQ", "done"], ["CMP_imm", 0xC881], ["BEQ", "done"],
-    ["CMP_imm", 0xC2C7], ["BEQ", "done"], ["CMP_imm", 0xC08F], "done", ["RTS"],
+    ["LDA_dp", script], ...exceptionChecks, "done", ["RTS"],
   ]),
   routine(0xF008E0, 0xF008EB, [
     ["CMP_imm", 0x238D], ["BNE", "resume"], ["STZ_dp", current], "resume", ["JML", 0x8CEA43],

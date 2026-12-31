@@ -18,7 +18,8 @@ export const weapons: [id: number, name: string, power: number][] = [
 ]
 
 // The first two pieces in each group retain their native values.
-// Each edited record uses the same value in its first two words.
+// +0 contributes to the effective defense; +2 is the menu comparison value.
+// The existing balance uses the same value in both words.
 export const helmets: [string, number][] = [
   ["Dino Helm", 5], ["Bronze Helmet", 8], ["Obsidian Helm", 13],
   ["Centurion Helm", 19], ["Titan's Crown", 27], ["Dragon Helm", 37],
@@ -32,7 +33,10 @@ export const armwear: [string, number][] = [
 
 function armor(first: number, rows: [string, number][]) {
   if (rows.length !== 10) throw Error("Expected ten edited armor slots")
-  return rows.map(([, value], i) => write(first + i * 10, ...little(value), ...little(value)))
+  return rows.map(([, defense], i) => {
+    const displayedDefense = defense
+    return write(first + i * 10, ...little(defense), ...little(displayedDefense))
+  })
 }
 
 export default [

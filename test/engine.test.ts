@@ -117,6 +117,16 @@ if (process.env.SOE_ROM) {
     helmets.forEach(([label], i) => assert.equal(name(0x43B8E + 10 * i + 4), label))
     armwear.forEach(([label], i) => assert.equal(name(0x43C06 + 10 * i + 4), label))
   })
+  test("native armor consumers read defense and comparison words separately", () => {
+    const original = (site: number, hex: string) =>
+      assert.equal(base.subarray(site - usa.start, site - usa.start + hex.length / 2).toString("hex"), hex)
+    for (const site of [0xCF84BD, 0xCF84C7, 0xCF84D1, 0xCF8649])
+      original(site, "7f0000c4")
+    original(0xCF84ED, "6d410a8d410a")
+    original(0xCF8665, "6d8b0a8d8b0a")
+    original(0xCEA66B, "bf0200c4")
+    original(0xCEA693, "bf9438c4aabf0200c4")
+  })
   test("disabled calls and in-place actor reads match original US instructions", () => {
     function original(site: number) { return [...base.subarray(site - usa.start, site - usa.start + 4)] }
     for (const { sites, target } of suppressed)
