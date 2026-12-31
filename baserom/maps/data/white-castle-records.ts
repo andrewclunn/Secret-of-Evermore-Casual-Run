@@ -2,10 +2,12 @@ import { packSmall, unpack } from "../../../src/mode3.ts"
 import { little } from "../../../src/patch.ts"
 import { usa } from "../../../src/rom.ts"
 
-type Changes = Map<number, [number, number, number]>
+import type { MapRecordWords } from "../../../src/maps.ts"
+
+type Changes = Map<number, MapRecordWords>
 export const recordCount = 336
 const changes: Changes = new Map([
-  // [record ID, [first word, second word, third word]]
+  // [record ID, [BG1 tilemap word, BG2 tilemap word, collision word]]
   // [0, [0x2C2E, 0xA800, 0xA800]], // unchanged example
 ])
 

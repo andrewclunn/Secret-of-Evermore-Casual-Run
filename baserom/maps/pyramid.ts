@@ -1,6 +1,6 @@
 import { tiles } from "./data/pyramid-records.ts"
 import { rows } from "./data/pyramid-rows.ts"
-import { encodeGrid, mapRecord, type MapGrid, type Trigger } from "../../src/maps.ts"
+import { encodeGrid, mapHeader, mapRecord, type MapGrid, type Trigger } from "../../src/maps.ts"
 
 // See docs/mappings.md#maps. Y1, X1, exclusive Y2, exclusive X2, script ID.
 export const steps: Trigger[] = [
@@ -88,7 +88,11 @@ export const grid: MapGrid = {
 }
 
 const triggers = mapRecord(0x55, 0xF01000,
-  [grid.originX, grid.originY, grid.width, grid.height, 0x17, 0x01, 0x42, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00],
+  mapHeader(grid, {
+    mainScreen: 0x17, subScreen: 0x01,
+    colorMath: 0x42, colorMathWindow: 0x02,
+    dispatchSelector: 0, word0F84: 0, unreadWord: 0,
+  }),
   steps, actions, 443)
 
 export default [...triggers, encodeGrid(grid)]

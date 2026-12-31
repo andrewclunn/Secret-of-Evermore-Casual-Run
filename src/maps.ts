@@ -4,6 +4,52 @@ import { little, write } from "./patch.ts"
 // Bounds include the top and left edges only. See $CFACCE–$CFAD09.
 export type Trigger = [y1: number, x1: number, y2: number, x2: number, script: number]
 
+// Native header reads at $D09019–$D09051. The final two words do
+// not yet have established gameplay meanings; do not default them.
+export type MapDisplayHeader = {
+  mainScreen: number       // $212C (TM)
+  subScreen: number        // $212D (TS)
+  colorMath: number        // $2131 (CGADSUB)
+  colorMathWindow: number  // $2130 (CGWSEL)
+  dispatchSelector: number // $7E241F
+  word0F84: number         // written to $0F84
+  unreadWord: number       // skipped by this loader, not necessarily unused
+}
+
+export function mapHeader(grid: Pick<MapGrid, "originX" | "originY" | "width" | "height">, fields: MapDisplayHeader) {
+  return [
+    ...[grid.originX, grid.originY, grid.width, grid.height,
+      fields.mainScreen, fields.subScreen, fields.colorMath, fields.colorMathWindow,
+      fields.dispatchSelector].flatMap(value => little(value, 1)),
+    ...little(fields.word0F84), ...little(fields.unreadWord),
+  ]
+}
+
+// Three stored words in order; the loader adds a zero fourth word.
+// BG1/BG2 are SNES tilemap entries. Collision is contextual, not a
+// simple walkable/blocked flag. See docs/mappings.md#record-words.
+export type MapRecordWords = [bg1: number, bg2: number, collision: number]
+
+export function decodeTilemapWord(word: number) {
+  little(word) // reject values outside a 16-bit word
+  return {
+    tile: word & 0x03FF,
+    palette: (word >>> 10) & 7,
+    priority: !!(word & 0x2000),
+    hFlip: !!(word & 0x4000),
+    vFlip: !!(word & 0x8000),
+  }
+}
+
+export function decodeMapRecord([bg1, bg2, collision]: MapRecordWords) {
+  little(collision)
+  return {
+    bg1: decodeTilemapWord(bg1),
+    bg2: decodeTilemapWord(bg2),
+    collision: { raw: collision, lowNibble: collision & 0x000F },
+  }
+}
+
 export function mapRecord(id: number, address: number, header: number[], steps: Trigger[], actions: Trigger[], size: number) {
   if (!Number.isInteger(id) || id < 0 || id >= 128 || header.length !== 13)
     throw Error("Invalid map ID or header")
@@ -26,7 +72,7 @@ export type MapGrid = {
   address: number
   end: number // exclusive, protects the next object in the bank
   rows: number[][]
-  tiles: number[][] | number // a count when the original encoded data is inherited
+  tiles: MapRecordWords[] | number // a count when the original encoded data is inherited
 }
 
 function storedBlock(data: number[]) {

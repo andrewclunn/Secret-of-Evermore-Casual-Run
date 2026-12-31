@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { encodeGrid, matches } from "../src/maps.ts"
+import { decodeMapRecord, decodeTilemapWord, encodeGrid, mapHeader, matches } from "../src/maps.ts"
 import * as pyramid from "../baserom/maps/pyramid.ts"
 import * as market from "../baserom/maps/market.ts"
 import * as castle from "../baserom/maps/white-castle.ts"
@@ -25,6 +25,58 @@ test("mode zero stores decoded size, row-major offsets and the next block at exa
     assert.equal(address + data.length, map.grid.end)
   }
 })
+
+test("named map header fields retain the exact relocated header bytes", () => {
+  for (const [map, header] of [
+    [pyramid, [6, 13, 120, 73, 0x17, 1, 0x42, 2, 0, 0, 0, 0, 0]],
+    [market, [5, 3, 48, 76, 0x17, 0, 0, 2, 0, 0, 0, 0, 0]],
+    [castle, [0, 0, 128, 70, 0x17, 0, 0, 2, 0, 0, 0, 0, 0]],
+  ] as const) {
+    assert.deepEqual(map.default[1].data.slice(0, 13), [...header])
+  }
+  const fields = { mainScreen: 0x17, subScreen: 1, colorMath: 0x42, colorMathWindow: 2,
+    dispatchSelector: 3, word0F84: 0x1234, unreadWord: 0xABCD }
+  assert.deepEqual(mapHeader(pyramid.grid, fields),
+    [6, 13, 120, 73, 0x17, 1, 0x42, 2, 3, 0x34, 0x12, 0xCD, 0xAB])
+  assert.throws(() => mapHeader(pyramid.grid, {...fields, mainScreen: 256}))
+  assert.throws(() => mapHeader(pyramid.grid, {...fields, unreadWord: 65536}))
+})
+
+test("map record separates layer attributes from contextual collision", () => {
+  assert.deepEqual(decodeTilemapWord(0xFFFF),
+    { tile: 1023, palette: 7, priority: true, hFlip: true, vFlip: true })
+  assert.deepEqual(decodeTilemapWord(0),
+    { tile: 0, palette: 0, priority: false, hFlip: false, vFlip: false })
+  assert.deepEqual(decodeMapRecord([0x2C2E, 0x2904, 0x8D4A]), {
+    bg1: { tile: 0x2E, palette: 3, priority: true, hFlip: false, vFlip: false },
+    bg2: { tile: 0x104, palette: 2, priority: true, hFlip: false, vFlip: false },
+    collision: { raw: 0x8D4A, lowNibble: 10 },
+  })
+  assert.throws(() => decodeTilemapWord(-1))
+  assert.throws(() => decodeTilemapWord(65536))
+})
+
+test("native map loader and renderer use the documented header and record offsets",
+  { skip: !process.env.SOE_ROM }, () => {
+    const base = readFileSync(process.env.SOE_ROM!)
+    const bytes = (address: number, expected: string) => {
+      const start = address - 0xC00000
+      assert.equal(base.subarray(start, start + expected.length / 2).toString("hex"), expected)
+    }
+    bytes(0xD09019, "b78bc88d2c218d800f")
+    bytes(0xD09022, "b78bc88d2d218d810f")
+    bytes(0xD0902B, "b78bc88d31218d820f")
+    bytes(0xD09034, "b78bc88d30218d830f")
+    bytes(0xD0903D, "b78bc88f1f247e")
+    bytes(0xD09046, "b78bc8c88d840fc8c8")
+    bytes(0xCEE0A1, "a9008d0721a9048d0821")
+    bytes(0xD09379, "64026426")
+    bytes(0xD093AA, "a900048502a902008526")
+    bytes(0xD09460, "bc0000b1268f182100")
+    bytes(0xD095BF, "a756aabf04007f855022e89d90")
+    bytes(0xCF9F34, "a756aabf04007f855022e89d90")
+    bytes(0xD09E73, "00".repeat(32))
+  })
 
 test("an edit can reuse a record without changing its other references", () => {
   const {grid} = pyramid

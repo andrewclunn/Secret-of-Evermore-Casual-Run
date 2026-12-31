@@ -1,6 +1,6 @@
 import { tiles } from "./data/market-records.ts"
 import { rows } from "./data/market-rows.ts"
-import { encodeGrid, mapRecord, type MapGrid, type Trigger } from "../../src/maps.ts"
+import { encodeGrid, mapHeader, mapRecord, type MapGrid, type Trigger } from "../../src/maps.ts"
 
 // See docs/mappings.md#maps. Y1, X1, exclusive Y2, exclusive X2, script ID.
 export const steps: Trigger[] = [
@@ -86,7 +86,11 @@ export const grid: MapGrid = {
 }
 
 const triggers = mapRecord(0x0A, 0xFC0000,
-  [grid.originX, grid.originY, grid.width, grid.height, 0x17, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00],
+  mapHeader(grid, {
+    mainScreen: 0x17, subScreen: 0x00,
+    colorMath: 0x00, colorMathWindow: 0x02,
+    dispatchSelector: 0, word0F84: 0, unreadWord: 0,
+  }),
   steps, actions, 431)
 
 export default [...triggers, encodeGrid(grid)]

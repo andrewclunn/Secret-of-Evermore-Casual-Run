@@ -1,6 +1,8 @@
+import type { MapRecordWords } from "../../../src/maps.ts"
+
 // Each index matches a cell ID in the companion rows file.
-// Keep the three raw words together. The loader inserts the fourth.
-export const tiles = [
+// [BG1 tilemap word, BG2 tilemap word, collision word]. Loader adds a zero fourth.
+export const tiles: MapRecordWords[] = [
   [0x28A8, 0x64C2, 0xA800], // 0
   [0x32CE, 0x24C2, 0x68A8], // 1
   [0x28A8, 0x64C2, 0x32E2], // 2

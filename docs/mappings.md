@@ -14,7 +14,26 @@ Use the generated TSV to find which module owns an address. For example, CPU `$F
 | [Pyramid lower floor](../baserom/maps/pyramid.ts) | `$DFFF3B` | `$DED770 → $F01000` | 47 / 24 | `$F011BB` |
 | [White Castle Dog Maze III](../baserom/maps/white-castle.ts) | `$DFFFB3` | `$DCF0C2 → $FF3000` | 28 / 0 | `$FF30B9` |
 
-The first four header bytes store the trigger origin X/Y and grid width/height. The last nine bytes remain literal. [Seven clean-cartridge copies](../baserom/maps/relocations.ts) supply unchanged intervals. Their boundaries indicate matching bytes, which can span multiple resources.
+The first four header bytes store the trigger origin X/Y and grid width/height. The remaining fields now use the named [mapHeader encoder](../src/maps.ts). [Seven clean-cartridge copies](../baserom/maps/relocations.ts) supply unchanged intervals. Their boundaries indicate matching bytes, which can span multiple resources.
+
+### Map display header
+
+Offsets are relative to the map directory target, not the grid resource.
+
+| Offset | Field | Native consumer |
+| --- | --- | --- |
+| +0, +1 | Origin X/Y | `$D08FC8` loader; `$0F86/$0F88` |
+| +2, +3 | Width/height in 16-pixel cells | `$08EE/$08F0` |
+| +4 | Main screen layer mask (TM) | `$D0901C → $212C`, also `$0F80` |
+| +5 | Subscreen layer mask (TS) | `$D09025 → $212D`, also `$0F81` |
+| +6 | Color math control (CGADSUB) | `$D0902E → $2131`, also `$0F82` |
+| +7 | Color math/window selection (CGWSEL) | `$D09037 → $2130`, also `$0F83` |
+| +8 | Map dispatch selector | `$D09040 → $7E241F`; indexed native calls at `$D092BC–$D092C2` and `$D09531–$D09537` |
+| +9–10 | Word stored in `$0F84` | `$D09046–$D0904A`; further purpose unresolved |
+| +11–12 | Word skipped by this loader | `$D0904D–$D0904E`; do not assume unused elsewhere |
+| +13–14 | Step trigger list byte length | `$D0904F → $1062` |
+
+The [SNES PPU register reference](https://snes.nesdev.org/wiki/PPU_registers) documents the bit meanings of TM, TS, CGADSUB and CGWSEL. Pyramid sets `$17/$01/$42/$02` for these four fields; Market and White Castle set `$17/$00/$00/$02`. The other three fields are zero in all three relocated headers. The native dispatch cases and the two final words still require investigation.
 
 ### Grids
 
@@ -30,16 +49,43 @@ The [grid encoder](../src/maps.ts) stores a row-major array of **record IDs**. T
 
 1. At `$D08F63` the loader indexes the [native directory](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2870) by four times the map ID. Follow the reads through `$D08FC8`. The first two bytes go to `$0F86/$0F88`. Width and height go to `$08EE/$08F0`. The engine multiplies each dimension by 16 for pixel dimensions.
 2. At `$D09170–$D091A1` the game sets the destination bank to `$7F` and calls `$8C988D` for the grid and the following resource. The mirror at `$CC988D` reads a mode and decoded length. Mode zero copies the following words. An outer length precedes the mode byte and includes the three-byte inner header. For White Castle the five bytes at `$FF31AB` are `03 46 00 00 46`. Therefore the grid spans `$FF31B0–$FF77AF`. The old interpretation began one word too early.
-3. The next three bytes in each of these maps are `01 00 00`. The second block has its own length and mode. At `$D091AF–$D09250`, the routine divides the second decoded length by six and rearranges each six-byte entry into an eight-byte record, clearing the last word. The Market and Pyramid write uncompressed triples. The exact meaning of all bits in each word still needs tracing.
+3. The next three bytes in each of these maps are `01 00 00`. The second block has its own length and mode. At `$D091AF–$D09250`, the routine divides the second decoded length by six and rearranges each six-byte entry into an eight-byte record, clearing the last word. The Market and Pyramid write uncompressed triples. The first two words are background tilemap entries; the third is a collision/movement word (see below).
 4. At `$CFAC83–$CFAD09`, the game selects the action or step list, shifts the probe coordinates right four bits and adds the header origin. Comparisons reject coordinates below the minimum or at/above the maximum. Action checks move the probe forward first. Supply the **probed cell** to the [inspector](../src/inspect-map.ts).
 
-Run `npm run map -- pyramid 25 61` without a ROM. In 2.6 this gives cell `$F04E21`, record 729 at `$F06A4D`, and step trigger `$0D98` at adjusted coordinates (31, 74). Another cell shares that record. Change the ID in one row to affect a single cell, or edit the record to affect all its uses. The inspector reports the sharing count. It does not simulate collision or game state.
+Run `npm run map -- pyramid 25 61` without a ROM. In 2.6 this gives cell `$F04E21`, record 729 at `$F06A4D`, and step trigger `$0D98` at adjusted coordinates (31, 74). Another cell shares that record. Change the ID in one row to affect a single cell, or edit the record to affect all its uses. The inspector reports the sharing count, each layer’s tile index, palette, priority and flip flags, and the raw collision word. It does not simulate collision or game state.
+
+### Record words
+
+All three maps use the same `MapRecordWords` tuple, `[bg1, bg2, collision]`. The two graphics words are PPU tilemap entries, not sprite IDs or indexes in the map-record array.
+
+| Byte offset in expanded record | Role | Native evidence |
+| --- | --- | --- |
+| +0–1 | BG1 tilemap entry | `$D09379` sets `$02=$0000` and `$26=$0000`; the common renderer writes to VRAM word address `$0000` |
+| +2–3 | BG2 tilemap entry | `$D093AA` sets `$02=$0400` and `$26=$0002`; the same renderer writes to VRAM word address `$0400` |
+| +4–5 | Collision/movement word | `$D095BF–$D095C8` reads `$7F0004,X` into `$50`, then calls `$909DE8`; the separate path at `$CF9F34–$CF9F3D` does the same |
+| +6–7 | Zero on load | `$D091AF–$D09250` expands the stored triple; this word is not in the resource |
+
+The renderer at `$D093DF` writes `$02` to VMADD (`$2116`); at `$D09460–$D09465` it reads the grid cell's bank-$7F offset and loads the selected word using `LDA ($26),Y`, then writes it to VMDATA (`$2118`). Native initialization at `$CEE0A1–$CEE0BE` sets BG1SC to `$00`, BG2SC to `$04` and BGMODE to `$39` (Mode 1, 16×16 BG1/BG2 tiles). The changed-cell update at `$D0A739–$D0A79F` independently compares both layer words before queuing updates.
+
+According to the [SNES tilemap format](https://snes.nesdev.org/wiki/Tilemaps), each layer word contains:
+
+| Mask | Meaning |
+| --- | --- |
+| `$03FF` | Tile number (relative to the layer's graphics base) |
+| `$1C00` | Palette number (bits 10–12) |
+| `$2000` | Priority bit |
+| `$4000` | Horizontal flip |
+| `$8000` | Vertical flip |
+
+The [inspector](../src/inspect-map.ts) decodes these fields without changing the stored words. For example, Pyramid (25, 61) uses `$101F $101F $101F`: both graphics entries select tile `$01F`, palette 4, without priority or flips. The third identical number is interpreted as collision data, not another graphics layer.
+
+**Collision is contextual.** The decoder at `$D09DE8–$D09E72` returns a value in the range 0–15. At `$D095CC–$D095EE`, a nonzero result selects coordinate-check tables at `$D097D5/$D097F5`. The decoder can return the low nibble (`$000F`), read it through the 16-word table at `$D09E73` when `$2000` is set (all 16 entries are zero in the clean US ROM and current development build), or return 0 or 15 when contextual tests intervene. It checks `$0100/$0F00` against actor selection via `$4C`, with comparisons to `$4E89/$4F37`; `$0040/$0030` participate in comparisons with `$44`. These are observed masks, not complete semantic definitions. The inspector therefore reports the raw word and low nibble rather than declaring walkability. Confirm the coordinate geometry, individual flag meanings and runtime actor state before modifying collision behavior.
 
 ### White Castle compression
 
 Run `npm run map -- white-castle 104 9 base.sfc` with a clean unheadered US ROM. In 2.6, cell `$FF3B80` uses record 87 at `$7F48B8`. Its words are `$2C2E $2904 $8D4A`. Two cells share that record. The step trigger is `$149A`. Omit the ROM path to see the cell, sharing count and triggers alone.
 
-To change both cells, add `[87, [0x2C2E, 0x2904, 0x8D4A]],` to [changes](../baserom/maps/data/white-castle-records.ts) and edit the desired word. To change just one cell to another existing record, edit its ID in [the grid](../baserom/maps/data/white-castle-rows.ts). The meaning of each bit remains open.
+To change both cells, add `[87, [0x2C2E, 0x2904, 0x8D4A]],` to [changes](../baserom/maps/data/white-castle-records.ts) and edit the desired word. To change just one cell to another existing record, edit its ID in [the grid](../baserom/maps/data/white-castle-rows.ts). The first two words use the tilemap bit fields above; detailed collision flags remain open.
 
 | Location | How to read it |
 | --- | --- |
@@ -337,7 +383,7 @@ For a port, compare 56 callers to the indexed instructions in the clean ROM. Loc
 | [Window fragments](../baserom/dialogue/window-fragments.ts) | The active resolver returns at `$F7EA51`. The [neighboring bytes](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41635-L41687) include palette writes and 43 words from `$F7EAAA` to `$F7EAFF`. All 43 match dialogue pointer IDs and have value 2 in the F7 stride table ([test](../test/engine-data.test.ts)). No direct long call to `$F7EA53` or long LDA/LDA,X read of the table start was found. | Identify the actual reader and the meaning of table value 2; correlation alone does not identify a style. |
 | [Raster routines](../baserom/graphics/raster.ts) | `$F7EC00` reads eight bytes per row for 224 rows and writes to `$7FD000` and `$7FD380`. Compare the [DSP-1 command layout](https://snes.nesdev.org/wiki/DSP-1) with [the stored sequence](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L41790-L41999). | A scan for JSL/JML long targets (canonical and mirrored) finds only the jump at `$F7EF0F → $F7EC00` and the call at `$C0C9CE → $F7EF40`. No direct long caller of `$F7EF00/$F7EE00` was found. Trace indirect dispatch and hardware access before assuming execution. |
 | [Bank F7](../baserom/expansion/stride-F7.ts) `$F7700F–$F7932B` | All 2,174 populated offsets from `$04EF` onward match [dialogue pointers](../src/text.ts). The preceding 217 entries all contain 3. The [test](../test/engine-data.test.ts) checks the later offsets against the build. | A static search found no direct long indexed read at `$F77000`. Trace a read watchpoint on `$F774EF` while displaying [the opening](../baserom/dialogue/bank-F8.ts). Do not infer style semantics from the stride. |
-| [Pyramid, Market and White Castle records](../baserom/maps/data/) | The three raw words and their expanded stride are known. | Trace the consumers of the loaded word fields before naming graphics or collision bits. The [map reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2850-L2871) covers triggers only. |
+| [Map record words and display header](#record-words) | BG1, BG2 and collision consumers are confirmed; four PPU header bytes and dispatch selector are named. | Resolve collision geometry/flag semantics, dispatch cases and the two final header words. Use the [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers) for hardware register fields; those do not establish collision behavior. |
 | [Timeline routines](#timeline-initialization) | `$DA879A` calls `$FD8000`; nine named native flag states mapped. No direct call to `$FC801E` found. | Trace alternate entry and remaining unnamed flags/variables. |
 | [Disabled calls](../baserom/engine/native-calls.ts) | One call targets a tile writer at `$8CB05F`. Eight target `$8C81FD`, which writes to ports `$2140` and `$2142`. Two target `$8C82DC`, which forwards the parameter with command 4. | Use the [US instruction checks](../test/engine.test.ts) to locate callers and trace the original destinations before assigning gameplay effects. |
 | [Bank C1](../baserom/engine/unresolved.ts) | The [two matching edits](../Build/Secret_of_Evermore_Casual_Run_v2.6.asm#L232-L250) at `$C105E9` and `$C1062B` leave byte +2 intact. A separate three-byte edit starts at `$C183DA`. | Locate the loader for each block before interpreting its bytes as instructions. |
