@@ -65,7 +65,7 @@ For an emulator address, find the TSV row whose CPU range contains it. For examp
 
 ## Make an edit
 
-**Map lookup.** Run `npm run map -- pyramid 25 61` to inspect a local X/Y cell without a cartridge dump. Append the clean ROM path for [compressed White Castle records](mappings.md#white-castle-compression). Map names are `pyramid`, `market` and `white-castle`. The [mapping guide](mappings.md#grids) explains record sharing and trigger offsets. The inspector decodes both background tilemap words and decodes the collision flags; see [record words](mappings.md#record-words), the [map display header](mappings.md#map-display-header) and the optional [pixel foot probe](mappings.md#native-foot-profile-geometry).
+**Map lookup.** Run `npm run map -- pyramid 25 61` to inspect a local X/Y cell without a cartridge dump. Append the clean ROM path for [compressed White Castle records](mappings.md#white-castle-compression). Map names are `pyramid`, `market` and `white-castle`. The [mapping guide](mappings.md#grids) explains record sharing and trigger offsets. The inspector decodes both background tilemap words, collision flags and the [ordinary sprite mask/base pairs by actor level](mappings.md#sprite-depth-visibility-and-draw-order); see [record words](mappings.md#record-words), the [map display header](mappings.md#map-display-header) and the optional [pixel foot probe](mappings.md#native-foot-profile-geometry).
 
 **Dialogue.** Search for the spoken phrase. In [bank F1](../baserom/dialogue/bank-F1.ts), changing “Found a trade good.” to “Found a trade item.” preserves all 19 bytes.
 

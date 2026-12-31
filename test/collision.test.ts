@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { blockingShape, decodeCollisionWord, probeMapShape, readCollisionTables, type CollisionTables } from "../src/collision.ts"
-import { scrollMode, cameraFlag } from "../src/maps.ts"
+import { scrollMode, cameraFlag, decodeCameraFlags } from "../src/maps.ts"
 
 const tables: CollisionTables = {
   terrainShapes: Array(16).fill(0),
@@ -74,6 +74,11 @@ if (process.env.SOE_ROM) {
     bytes(0xD09ECC, "ad840f890040")
     assert.equal(cameraFlag.capYToMenuAnchor, 0x4000)
     bytes(0xCEA0F5, "bf1c007e38e90d008d1706")
+    bytes(0xD0904A, "8d840fc8c8")
+    bytes(0xCE9834, "a900401c840f")
+    bytes(0xCEADAA, "a900401c840f")
+    assert.deepEqual(decodeCameraFlags(0xFFFF), {capYToMenuAnchor: true, unknownBits: 0xBFFF})
+    assert.deepEqual(decodeCameraFlags(0x8001), {capYToMenuAnchor: false, unknownBits: 0x8001})
   })
 
   test("shape resolver agrees with execution of the original native decoder", () => {
@@ -123,7 +128,7 @@ if (process.env.SOE_ROM) {
       throw Error("Native decoder did not return")
     }
     for (let group = 0; group < 16; group++)
-      for (let flags = 0; flags < 8; flags++)
+      for (let flags = 0; flags < 16; flags++)
         for (let motion = 0; motion < 2; motion++)
           for (let nibble = 0; nibble < 16; nibble++)
             for (const actor of [npc, boy, dog, 0x5000])

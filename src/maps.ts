@@ -16,6 +16,14 @@ export const scrollMode = {
 } as const
 export const cameraFlag = { capYToMenuAnchor: 0x4000 } as const
 
+export function decodeCameraFlags(word: number) {
+  little(word)
+  return {
+    capYToMenuAnchor: !!(word & cameraFlag.capYToMenuAnchor),
+    unknownBits: word & 0xBFFF,
+  }
+}
+
 // Native header reads at $D09019–$D09051. Preserve unknown flag bits and the
 // skipped final word; their zero values in native US maps do not imply unused.
 

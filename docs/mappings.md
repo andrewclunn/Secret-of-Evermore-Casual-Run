@@ -52,6 +52,23 @@ Modes 2 and 3 use the shared multiplication helper at `$D09BA7`. Mode 2 also mak
 
 The first trailing word is named `cameraFlags`: on the automatic camera path, `$D09ECC` checks `$4000` and caps `$C1` at `$0617 - $60` before applying normal map bounds. The menu setup at `$CEA0F5–$CEA0FD` stores menu-owner Y minus 13 in `$0617`. The explicit scripted camera override bypasses this check. A scan of all 127 native US headers finds **both trailing words zero**; the second word remains `unreadWord` because this loader advances past it with two INYs. Do not infer other flag meanings or discard the field. No relocated header changes its value.
 
+### Camera target and flag lifecycle
+
+The camera update at `$D09E99–$D09FC8` preserves the previous scroll target in DP `$12/$14`. A negative scripted X word selects the automatic path; a nonnegative X copies the scripted X/Y directly to DP `$BF/$C1` and skips the automatic target calculations. Both paths still share speed limiting, scroll offsets and final physical map clamping.
+
+| Address (WRAM unless otherwise indicated) | Role / evidence |
+| --- | --- |
+| `$242B/$242D` | Scripted target X/Y; both initialized to `$FFFF` at `$D08F14–$D08F1E`. X's sign selects the path at `$D09EA1`. |
+| `$0F42/$143A` | Primary leader and secondary camera actor offsets; nonzero entries supply actor coordinates (+$1A/+$1C) at `$D09EB0–$D09EC9`. Menu setup assigns its owner to the secondary target at `$CEA0E4–$CEA0FD`; cleanup clears it at `$CEAD91`. |
+| `$240F/$2411/$2413/$2415` | Left/right/top/bottom dead-zone margins, default 72/72/104/56 pixels (`$D08EBF–$D08EDA`). `$D09FC9–$D0A000` adjusts the target if either followed actor leaves this rectangle. |
+| `$0F84` | Header camera flags. `$D0904A` stores the header word; `$D09ECC` tests bit 14 on the automatic path. Menu cleanup at both `$CE9834–$CE9839` and `$CEADAA–$CEADAF` clears bit 14 with TRB. |
+| `$23E9/$23EB/$23ED/$23EF` | Automatic camera allowed left/top/right/bottom limits; `$D09EE1–$D09F21` clamps the target, subtracting 256×224 for far edges. |
+| `$242F/$0F38` | Speed in sixteenths of a pixel per update; default `$0080` (8 pixels), fractional accumulator at `$0F38`. `$D09F21–$D09F8A` limits both axes by the same integer step. |
+| DP `$BF/$C1`, `$C5/$C7`, `$59/$5B` | Camera target, additive offsets, and resulting physical scroll. `$D09F8B–$D09FAD` limits the latter to zero through `$08F6/$08F8`. |
+| `$2401/$2403/$2405/$2407` | Target rectangle (X, X+256, Y, Y+224), written at `$D09FAF–$D09FC4`. |
+
+No direct setter of bit 14 beyond the unrestricted header load has been confirmed. The direct read and two clear paths establish its effect, not whether it is actually set during native gameplay. The remaining 15 flag bits and the skipped word +11–12 remain unknown; indirect access has not been ruled out. [decodeCameraFlags](../src/maps.ts) exposes the known bit and preserves the unclassified mask. Use read/write watchpoints on `$7E0F84` when investigating menu and scripted camera behavior.
+
 ### Map palette families
 
 The palette list follows the action triggers. The loader saves this cursor at `$D09085`, calls `$90D020`, then uses its count to locate the following palette-cycle list. Each family ID is a little-endian word following a one-byte count. See the [reverse-engineered room format](https://github.com/maluramichael/secret-of-evermore-re/blob/40979e22b784d33ab4a0a87e7b8d65129bd7e8d2/docs/maps.md#L390-L408) and its US palette-base note; verify US addresses independently of the European examples.
@@ -133,11 +150,42 @@ The [inspector](../src/inspect-map.ts) decodes these fields without changing the
 | `$4000` | Step-on trigger gate, read at `$CFB07B`; absence resets the current script latch `$2429` |
 | `$8000` | Action-trigger gate in the cell in front of the Boy, read at `$CFCE43`; the native B-button path then searches the action trigger list |
 
-The shape evaluator treats group 3 as solid for actor offsets below `$4E89`, group 5 as solid for Dog (`$4F37`), and group 7 as solid for actor offsets at/above `$4E89`. The exact offset comparisons matter for additional actors in Casual Run. Other group values may have rendering or action effects: group 8 suppresses the native sprite path at `$CFC784`; group 4 selects a different priority mask at `$CFC7AF`; group 9 affects the post-action weapon branch at `$CFCE4E`. These are not additional shape gates.
+The shape evaluator treats group 3 as solid for actor offsets below `$4E89`, group 5 as solid for Dog (`$4F37`), and group 7 as solid for actor offsets at/above `$4E89`. The exact offset comparisons matter for additional actors in Casual Run. Other group values may have rendering or action effects: group 8 suppresses the ordinary native sprite path at `$CFC784` unless the flagged-actor override applies; group 4 selects a different priority mask at `$CFC7AF`; group 9 affects the post-action weapon branch at `$CFCE4E`. These are not additional shape gates.
 
 After the actor-group test, a level-transparent cell returns its nibble only for the matching level, otherwise zero. For an ordinary cell, the native decoder evaluates `(word - levelWord) & $30`. On zero it returns the nibble (if bit 13 is set, instead indexes the 16-word terrain table at `$D09E73`). On difference `$10` it permits only that terrain-table path; difference `$20` returns 15; difference `$30` returns 15 unless the actor's level word has bit 6, in which case it takes the matching-level path. All 16 terrain entries are zero in the native US ROM and current development ROM. Bit 13 alone is therefore not an unconditional promise of passability.
 
+Bit 7 is not universally zero: in the current Market/Pyramid/White Castle record sets it occurs in 351 of 1,807, 255 of 1,074 and 56 of 336 records respectively (counting records, not cells). The native shape selector and the sprite mask selector do not use it, as verified by exhaustive shape/level/group and sprite-mask tests including that bit. Its significance in other routines is not established; preserve it.
+
 The target-level routine at `$CFA946` updates DP `$44` before the shape check: bit 6 in the target keeps the actor's level and clears the actor's bit 6; terrain motion without bit 6 sets the destination level and actor bit 6. Otherwise ordinary level matching applies. See `$CFA91F–$CFA961`. The static helper takes **the post-level-check word**, not an assumed level from the target tile.
+
+### Sprite depth, visibility and draw order
+
+The native sprite selector at `$CFC773–$CFC823` reads the actor's **cached** cell word at actor +$3C, not a newly probed foot position. The cache is populated by `$CFC33A–$CFC347` and refreshed at `$CFAFE5–$CFAFF1`: actor +$3A is the grid offset, the word there is the expanded record offset, and record +4 is the collision word.
+
+The first matching rule determines the attribute mask/base pair in DP `$06`:
+
+| Condition | Selected pair / effect |
+| --- | --- |
+| Actor +$10 has bit `$0400` and `$23C1` is nonzero | `$CC30`; bypass the cell-group and level tests |
+| Cell group 8 | Return zero, clear DP `$08` and actor +$84; ordinary sprite submission suppressed |
+| Actor level below cell level | `$CC30` |
+| Actor level above cell level | `$CC20` |
+| Same level and cell bit `$1000` set | `$CC30` |
+| Same level, bit `$1000` clear, group 4 | `$FC20` |
+| Otherwise | `$CC20` |
+
+Actor level is actor +$18 masked with `$0030`, and cell level is the same mask of the cached word. `$23C1` is initialized to zero at `$D08EF1`; native script write examples include `$D3AD5F`, `$D49028` and `$DB86B3` (see the [US script dumper](https://github.com/black-sliver/SoEScriptDumper/tree/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2)). The override bypasses group-8 suppression, but not subsequent screen clipping. Actor +$0C is ORed into the pair at `$CFC7C6–$CFC7CE`; if the word is zero the engine ORs `$0200` instead.
+
+The generic sprite renderer at `$C09042–$C09044` removes bit 0 of the mask (the resource size bit). In the ordinary 8×8 attribute path at `$C091C7–$C091CE` / `$C0938E–$C09395` it writes `((resourceByte & maskHigh) + baseLow) & $FF` into the work RAM OAM table at `$7EABE1 + index`. Cached 16×16 paths at `$C092A1–$C092B5` / `$C09433–$C09447` also OR in a tile-page bit. See [SNES OAM attributes and priority](https://snes.nesdev.org/wiki/Sprites): bits 4–5 of the final attribute byte control priority against background layers. Before actor-specific attributes are combined, CC clears those resource bits, whereas FC retains them. The CC20/CC30 pairs supply base priorities 2/3; FC20 **adds**, rather than ORs, the resource priority bits to the base and can carry into other attribute bits. Do not treat the pair as an unconditional final priority or infer a simple behind/in-front rule for all resources.
+
+The remaining selector computes screen coordinates and the sort key:
+
+- At `$CFC7D0–$CFC7DE` actor X/Y (+$1A/+$1C) minus DP `$59/$5B` give screen X/Y. Level-zero actors on scroll mode 2 instead subtract BG1 scroll `$010E/$0110`, adding one to screen Y.
+- At `$CFC805–$CFC823`, compute `(64 + 2 × ((actorLevelWord & $30) XOR $30) + screenY) & $FFFF`. If this intermediate is below 512, add 128; otherwise return zero. The key is stored in DP `$08` and actor +$84. Callers at `$CFC6C7` and `$CFC763` skip their ordinary draw paths when it is zero.
+- At `$CFC71F–$CFC740`, actor height (+$1E) affects the primary sprite only: negative suppresses submission, positive shifts its screen Y upward by height divided by 16 (integer). A positive height at or above `$23C5` clears mask bits `$3000` and sets base bits `$0030`. The map-load default threshold is `$2000` (`$D08EE9`); scripts can write other values, e.g. `$0280` at `$D3AD63` or `$0500` at `$D6D6A7`. The sort key is calculated before this shift.
+- At `$CFC6E8–$CFC700` and `$CFC740–$CFC755`, the ordinary sprite queue uses 15-byte descriptors: +4 sort key (secondary graphic uses key−10), +6/+8 screen X/Y, +$0A attribute pair. `$C0960A–$C09684` inserts into a sorted doubly-linked list using bucket anchors at `$50AD + ((key & $03C0) >> 3)`; `$C096BB–$C096FD` traverses from `$5127` toward lower keys and calls the generic renderer. Thus larger valid keys are submitted earlier; this is separate from the OAM priority bits.
+
+[sprite-depth.ts](../src/sprite-depth.ts) exposes the mask selector, sort-key formula and generic per-part attribute calculation. The [map inspector](../src/inspect-map.ts) displays the ordinary selected pair for each of the four actor levels using the chosen static cell. It does not assume the actor's cached word, flags, elevation, attributes or runtime position. [Native-backed tests](../test/sprite-depth.test.ts) execute the selection branches for all 65,536 collision words and four levels, and test the override and mask arithmetic. Actual layer overlap and sprite culling still need emulator verification.
 
 ### Native foot profile geometry
 
@@ -161,7 +209,7 @@ The four probe arguments are pixel X/Y **within the selected cell**, actor WRAM 
 
 For terrain motion, the native dispatch table at `$CFAF28` uses the low nibble when bit 13 is set and actor +$12 bit 2 is clear. Nibbles 1 and 2 invoke conditional stair shear at `$CFADB2/$CFADD1`; 8–F add the following signed deltas to the pending movement: N (0,−2), NE (+1,−1), E (+2,0), SE (+1,+1), NW (−1,−1), W (−2,0), SW (−1,+1), S (0,+2). Nibbles 0 and 3–7 take the ordinary movement path. See the [native motion reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md#6-drift-and-sliding--the-low-nibble-is-the-direction).
 
-The trigger inspector reports rectangle matches, not guaranteed events: the step/action gates above, actor state and trigger latch affect the actual dispatch. When editing trigger placement, inspect both the rectangle and the collision cells. The unclassified bit 7, complete sprite-priority effects and runtime interactions remain separate investigation tasks.
+The trigger inspector reports rectangle matches, not guaranteed events: the step/action gates above, actor state and trigger latch affect the actual dispatch. When editing trigger placement, inspect both the rectangle and the collision cells. The unclassified bit 7 and runtime interactions remain investigation tasks; the static draw rules are documented in [sprite depth](#sprite-depth-visibility-and-draw-order).
 
 ### White Castle compression
 
@@ -738,7 +786,7 @@ Native Windwalker setup at `$C0C9CE` originally called `$808F85`. The surviving 
 | [Window checks](#retired-dialogue-dispatcher) | Historical dispatcher and four class meanings recovered; native display hooks restored; only the separate close hook is confirmed live. Fourth comparison tail was originally complete. | Verify no unexpected indirect entry into the retired comparison in an emulator before reclaiming bytes. |
 | [Window fragments](#retired-dialogue-dispatcher) | `$F7EA52–$F7EAA9` exactly matches the superseded v1.22 theme bridge tail. All 43 encoded TEXT operands from `$F7EAAA–$F7EAFF` have upper-left speaker class 2. | Identify the preceding `$F7E9E6–$F7E9FF` fragment and the separate 43-word list's original reader, if any. |
 | [Bank F7](#retired-dialogue-dispatcher) `$F7700F–$F7932B` | Historical reader and classes recovered. All 2,174 populated offsets from `$04EF` onward match relocated dialogue pointers; the earlier 217 entries all contain lower narration class 3. | Watch for unexpected reads during emulator QA; do not reclaim until confirmed inert. |
-| [Map record words and display header](#record-words) | BG1, BG2, shape profiles, level/motion/trigger flags, six scroll modes and the camera flag are mapped. | Investigate the unused-in-native-headers final word, collision bit 7 and full sprite-priority behavior; verify the static shape probe with runtime movement and object stamps. See the [US collision reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md) and [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers). |
+| [Map record words and display header](#record-words) | BG1, BG2, shape profiles, level/motion/trigger flags, six scroll modes, camera target/flag lifecycle and ordinary sprite depth/sort/attribute rules are mapped. | Investigate other camera flag bits, bit 14 setters, skipped header word and collision bit 7; verify the shape and sprite rules with runtime movement, object stamps and rendering. See the [US collision reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md) and [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers). |
 | [Native SRAM](#native-sram-save-slots) | Four slots, all six DMA regions, named actor fields, map ID, menu and checksum paths recovered; read-only inspector and native checksum tests. | Verify absolute bank-$30 actor operands with emulator traces, document remaining saved fields and test real SRAM samples. |
 | [Timeline routines](#timeline-initialization) | Recovered active post-Mungola entry, 24 named initializer flags (including scene follow-up, save restore and outro selectors), two byte/landing-state variables, site words and Omnitopia control codes. Earlier entry-hook approach was superseded; no direct caller to `$FC801E` found. | Trace any indirect alternate entry and verify the complete scene-follow-up/alternate-lab lifecycle (`$04A5/$04CF`) at runtime; keep differing initializer behavior until emulator QA. |
 | [Disabled native calls and audio envelope bypass](#disabled-native-calls) | The BG3 window-frame writer, APU commands and SPC700 branch destination are confirmed in the US ROM. | Verify affected window styles, audible effects and event context in an emulator before changing suppression or the envelope bypass. |

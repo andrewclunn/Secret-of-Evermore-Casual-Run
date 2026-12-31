@@ -5,6 +5,7 @@ import * as market from "../baserom/maps/market.ts"
 import * as pyramid from "../baserom/maps/pyramid.ts"
 import * as castle from "../baserom/maps/white-castle.ts"
 import { probeMapShape, readCollisionTables } from "./collision.ts"
+import { selectSpriteDepth } from "./sprite-depth.ts"
 import { decodeMapRecord, matches, type MapRecordWords, type Trigger } from "./maps.ts"
 
 const maps = new Map([["market", market], ["pyramid", pyramid], ["white-castle", castle]])
@@ -57,6 +58,11 @@ if (record) {
   console.log(`Collision: ${hex(collision.raw)} (shape/motion nibble ${collision.lowNibble}; actor/context dependent)`)
   console.log(`  level ${collision.level}, level-free ${collision.levelFree}, actor group ${collision.actorGroup} (shape restriction: ${collision.actorRestriction})`)
   console.log(`  priority flag ${collision.priorityFlag}, terrain motion ${collision.terrainMotion}, step ${collision.stepTrigger}, action ${collision.actionTrigger}, unknown bits ${hex(collision.unknownBits)}`)
+  const depth = Array.from({length: 4}, (_, level) => {
+    const mask = selectSpriteDepth(collision.raw, level << 4)
+    return `level ${level}: ${mask === null ? "hidden" : hex(mask)}`
+  })
+  console.log("  Ordinary sprite mask/base (assuming this cached cell, no actor override): " + depth.join("; "))
 }
 
 function describe(kind: string, list: Trigger[]) {
