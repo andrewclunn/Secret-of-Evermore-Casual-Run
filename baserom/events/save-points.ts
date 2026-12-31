@@ -1,8 +1,9 @@
 import { answer, call, clearText, delay, end, globalScript, nop, pointer, setFlag, setWord, showText, when } from "../../src/event.ts"
+import { nativeSave } from "../../src/sram.ts"
 import { little, write } from "../../src/patch.ts"
 import { box } from "../dialogue/windows.ts"
 
-const save = globalScript(0x4F)
+const save = globalScript(nativeSave.saveGlobalScript)
 const leave = globalScript(0x33)
 const mudPepper = globalScript(box.style86)
 const beetle = globalScript(box.style87)
@@ -43,7 +44,7 @@ export default [
     0x2B, 0xD2, ...fade, end),
   // Declining the rest still reaches the save prompt.
   write(0xF69200, ...showText(0x09EA), ...answer(false, 0x2F9), ...when(yes(0x2F9), rest()),
-    ...setWord(0x2449, 1), ...offer(0x1C35), end),
+    ...setWord(nativeSave.saveSpotRam, 1), ...offer(0x1C35), end),
   write(0xF69300, ...mudPepper, ...offer(0x1C35), ...leave, end),
   write(0xF69400, ...offer(0x1C38), 0x5B, 0xC1, 0x2B, 0x8D, 0x27, 0, 0x18, 0xD3, 1, 0xCF, ...fade, end),
   write(0xF69480, ...offer(0x1C38), ...leave, end),

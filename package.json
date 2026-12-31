@@ -8,6 +8,7 @@
   },
   "scripts": {
     "map": "node src/inspect-map.ts",
+    "save:inspect": "node src/inspect-save.ts",
     "build": "node src/index.ts rebuild",
     "rebuild": "node src/index.ts rebuild",
     "verify": "node src/index.ts verify",

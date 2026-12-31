@@ -324,6 +324,74 @@ Both recovered init bodies first write **a word** at `$2356` with value 1. The a
 | [Save prompts](../baserom/events/save-points.ts) | The shared prompt stores a [dialogue response](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L850-L860) at `$2258 + $02FB`. Response zero calls global script `$4F`. Change a speaker's display ID at its call site. Preserve the surrounding closing instructions, which differ by scene. |
 | Rest at `$F69200` | The rest response uses offset `$02F9`. Declining goes to `$F692A9` for the save offer. Accepting runs the movement sequence and two [heals](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2204-L2220) of 999. Temporary bit 1 gates several Dog animations. The [frame delays](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2469-L2478) use one or two operand bytes. |
 
+### Native SRAM save slots
+
+The save menu scripts are separate from the native cartridge RAM writer. [US SRAM layout](../src/sram.ts) records the slot directory, transfers, actor operands, checksum and selected fields; [read-only inspector](../src/inspect-save.ts) accepts a raw 8 KiB US SRAM file. This section cross-checks and extends the [Secret of Evermore SRAM Format guide by John David Ratliff (emuWorks)](https://wiki.superfamicom.org/secret-of-evermore-sram-format), including the checksum originally documented by phonymike. Use that reference for individual ingredient, inventory and formula IDs not yet decoded here. See also [SNES memory mapping](https://snes.nesdev.org/wiki/HiROM), [DMA registers](https://snes.nesdev.org/wiki/DMA_registers) and [WRAM data-port registers](https://snes.nesdev.org/wiki/MMIO_registers).
+
+#### Slot addresses and validity
+
+The clean US header byte at `$C0FFD8` is 3, indicating 8 KiB SRAM. The native routines use the bank-`$30` SRAM window starting at `$306000`; file offsets in a raw, unheadered SRAM dump are relative to that address, **not** the ROM file mapping. Slot selectors are even byte offsets into the four-word directory at `$C4599A`. The last selected slot is stored as a selector in byte `$306001` and loaded into `$0B3B` by `$C08B6C–$C08B73`. Byte 0 is separate from the slot records.
+
+| Slot | Selector | CPU SRAM address | Raw file offset |
+| --- | --- | --- | --- |
+| 1 | `$00` | `$306002` | `$002` |
+| 2 | `$02` | `$306333` | `$333` |
+| 3 | `$04` | `$306664` | `$664` |
+| 4 | `$06` | `$306995` | `$995` |
+
+Each slot is `$331` bytes (817); the four slots occupy raw offsets `$002–$CC5`, inclusive. Do not infer that the remaining SRAM is free for expansion. The first two bytes of each slot are its checksum; the payload is exactly `$32F` bytes. Native validation at `$CDC905–$CDC952` walks the four slots in `$331`-byte steps, computes each checksum and sets corresponding bits 0–3 of the validity mask at `$0B39` when the stored word agrees. The load UI tests that mask at `$CDCE11–$CDCE1A`. An invalid checksum means unavailable to the native menu, not necessarily uninitialized SRAM.
+
+#### Save and restore entry paths
+
+1. Global event `$4F` begins at `$D2C7D0`, uses the word `$2449` to select a location-label display ID (for example 0 selects `$02F4`, 1 selects `$02F7`), and executes opcode `$8C`. See the [VM save-menu decoder](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2155-L2165).
+2. The native opcode handler `$CCE39A` reads the display operand at `$CCE3B8`, resolves it through `$CCCD33`, then invokes the slot-selection UI at `$CDD303`. Confirming a save reaches `$CDD411–$CDD432`: it records the selected slot, marks it valid, gets the SRAM base and calls `$CDB1D2`.
+3. The native writer copies the location label, names, explicit actor fields and remaining DMA regions. At `$CDB467–$CDB475` it computes the checksum over payload starting at slot + 2 and stores the result at slot + 0.
+4. Loading from the title screen confirms a valid slot and reaches `$C08C6C → $CDB492`; the native restore at `$CDB4FA–$CDB7D5` copies saved data back and sets [save restore pending](#cutscene-and-save-restore-flags). At `$CDB4E1–$CDB4EF`, the saved Dog form and equipped weapon are copied into script-facing variables `$2443/$2441` before gameplay resumes.
+
+The display label does not determine the map to load. It is a NUL-terminated string copied by `$C0B149` into slot + `$002`, and the native slot menu reads it from there (`$CDD1E8–$CDD1F1`). The actual **saved map ID is the word at slot + `$111`**, in the DMA block for `$0ABA–$0B1E`: `$0ADB` is populated by the native map-change opcode at `$CCDB99` and indexes the native map directory at `$D08F63–$D08F6C`. This resolves the missing save-location field noted in the upstream SRAM guide. The exact respawn coordinates are selected separately by the relevant map-entry scripts and are not inferred from the label or map ID alone.
+
+#### Slot payload to WRAM
+
+The following two string destinations use a NUL-terminated copy instead of a fixed-length transfer: Boy name at slot + `$026` ↔ `$7E2210` and Dog name at + `$04A` ↔ `$7E2234`. Together with the label, each starts `$24` bytes after the preceding string. The [upstream name notes](https://wiki.superfamicom.org/secret-of-evermore-sram-format#names) describe the shorter supported name length and character encodings; the inspector reads at most the label allocation or the documented `$22`-byte name extent, not an arbitrary text pointer.
+
+Actor records occupy slot + `$06E–$0EF`. The writer at `$CDB21F–$CDB322` and restore at `$CDB543–$CDB646` copy 42 explicit words (including overlapping word pairs for each 24-bit experience counter). Two twelve-word loops cover the arrays beginning at slot + `$070/$0B1` and WRAM `$7E4ECF/$7E4F7D`. See [savedActorWords and savedActorArrays](../src/sram.ts) for the full address pairs rather than assigning an unverified stat name to each word.
+
+| Field | Boy slot offset / RAM | Dog slot offset / RAM |
+| --- | --- | --- |
+| Current HP | `$06E / $7E4EB3` | `$0AF / $7E4F61` |
+| Maximum HP | `$08E / $0A35` | `$0CF / $0A7F` |
+| Experience (24-bit) | `$09A / $0A49` | `$0DB / $0A93` |
+| Level | `$09D / $0A50` | `$0DE / $0A9A` |
+
+**Addressing caveat:** the writer and restore both set DB to `$30` with `PEA $3030; PLB; PLB`. Low absolute RAM addresses are WRAM mirrors, and long `$7E4Fxx` operands explicitly access WRAM. But certain absolute `$4Fxx` operands (for example `$CDB277–$CDB29E` / `$CDB59B–$CDB5C2`, and `$CDB2F9–$CDB322` / `$CDB61D–$CDB646`) are actually in bank `$30`, outside its low WRAM mirror. The mapping preserves them as `$304Fxx`, not `$7E4Fxx`. Verify actual bus reads/writes and whether these fields are subsequently reconstructed before interpreting their purpose or changing the routine.
+
+All remaining payload bytes from + `$0F0` through + `$330` are covered by six channel-1 DMA transfers. For saving, `$4310 = $80` transfers from the WRAM port to SRAM; loading uses `$00` to reverse direction. Both configure `$4311 = $80` (WRAM data port `$2180`) and SRAM bank `$30`.
+
+| Slot range (inclusive) | Bytes | WRAM range | Save / restore transfer | Contents |
+| --- | ---: | --- | --- | --- |
+| `$0F0–$154` | `$65` | `$0ABA–$0B1E` | `$CDB341 / $CDB6A1` | Equipped weapon, money, current map, weapon progression and adjacent state |
+| `$155–$1F6` | `$A2` | `$2F52–$2FF3` | `$CDB372 / $CDB6D5` | Alchemy progress and levels plus adjacent state |
+| `$1F7–$288` | `$92` | `$2258–$22E9` | `$CDB3A3 / $CDB705` | Persistent event flags |
+| `$289–$2E4` | `$5C` | `$22FF–$235A` | `$CDB3D4 / $CDB736` | Ingredients, inventory and additional state |
+| `$2E5–$310` | `$2C` | `$2361–$238C` | `$CDB405 / $CDB767` | Dog form and persistent scene state |
+| `$311–$330` | `$20` | `$2513–$2532` | `$CDB436 / $CDB798` | Additional inventory/state counters |
+
+The first transfer addresses low WRAM via bank `$00`; the other five use bank `$7E`. These are the exact copied ranges, not claims that every byte has an identified purpose. The [alchemy progression mapping](#alchemy-families) names `$2F52/$2F98`, and the [timeline mapping](#timeline-ram-fields-and-landing-sites) identifies several scene words in the saved ranges. The upstream SRAM format guide identifies currency values at slot + `$0FC/$0FF/$102/$105` (24-bit each), and the native restore maps those to `$0AC6/$0AC9/$0ACC/$0ACF`.
+
+**Persistence boundary:** flag IDs `$0000–$048F` map into the saved range (`$2258–$22E9`). The next `$15` WRAM bytes (`$22EA–$22FE`) are skipped by the DMA writer and restore. Thus the four newly named timeline flags (`$04A5/$04B0/$04CE/$04CF`), credits bit `$04D0` and pickup-success bit `$0490` are not persisted by those transfers; the flag `$048C` (used by the NG+ reset paths) is in the saved region. The native restore explicitly sets `$04B0` outside the saved region. Do not assume that state in the gap is retained across saves or is unused by gameplay.
+
+#### US checksum and read-only inspection
+
+The actual `$CDB478–$CDB491` CPU loop seeds the accumulator with `$043F`. It adds the first payload byte to the low accumulator byte, discarding addition carry. For each remaining byte it shifts the entire 16-bit accumulator left, then adds the byte and the shift's carry to only the low eight bits. The carry from this byte addition is not propagated to the high byte. The final accumulator word is the checksum. Both save and validation invoke the same routine with Y = `$032F`.
+
+The [TypeScript implementation](../src/sram.ts) follows the US native instructions directly, including the final payload byte. [Tests](../test/sram.test.ts) compare it against a small interpreter executing the checksum loop from the user-supplied clean ROM, test all six bidirectional transfers and the slot directory, and exercise checksum-valid and invalid synthetic slots. The inspector does not repair or write save files:
+
+```sh
+npm run save:inspect -- "path/to/game.srm"
+```
+
+It reports slot checksums and, for matching slots, the label, actual map ID, selected weapon, Dog form, names, HP, levels, experience and currencies. A matching checksum does not guarantee semantic validity; a non-terminated string is reported as null. No actual emulator-produced SRAM sample has been tested yet. Save states and non-US checksums are out of scope.
+
 ## Dialogue
 
 [Text pointer decoding](https://github.com/black-sliver/SoETilesViewer/blob/57ea193df1ad00dbd51341707f3488f42c2c2c15/text.h#L20-L36) and [the dictionary reader](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L550-L626) explain why text and event addresses require separate helpers. A display ID is an offset from `$D1D000`. Bit 23 signals compression. The remaining bits select a lower half-bank. The native viewer has a bank limit, so use the formula when inspecting expansion addresses.
@@ -671,6 +739,7 @@ Native Windwalker setup at `$C0C9CE` originally called `$808F85`. The surviving 
 | [Window fragments](#retired-dialogue-dispatcher) | `$F7EA52–$F7EAA9` exactly matches the superseded v1.22 theme bridge tail. All 43 encoded TEXT operands from `$F7EAAA–$F7EAFF` have upper-left speaker class 2. | Identify the preceding `$F7E9E6–$F7E9FF` fragment and the separate 43-word list's original reader, if any. |
 | [Bank F7](#retired-dialogue-dispatcher) `$F7700F–$F7932B` | Historical reader and classes recovered. All 2,174 populated offsets from `$04EF` onward match relocated dialogue pointers; the earlier 217 entries all contain lower narration class 3. | Watch for unexpected reads during emulator QA; do not reclaim until confirmed inert. |
 | [Map record words and display header](#record-words) | BG1, BG2, shape profiles, level/motion/trigger flags, six scroll modes and the camera flag are mapped. | Investigate the unused-in-native-headers final word, collision bit 7 and full sprite-priority behavior; verify the static shape probe with runtime movement and object stamps. See the [US collision reference](https://github.com/r-bin/everscript-vscode/blob/132697ff4f2c9bdef96f37cae9da6624f5501346/docs/map-format/map_collision_mechanics.md) and [PPU documentation](https://snes.nesdev.org/wiki/PPU_registers). |
+| [Native SRAM](#native-sram-save-slots) | Four slots, all six DMA regions, named actor fields, map ID, menu and checksum paths recovered; read-only inspector and native checksum tests. | Verify absolute bank-$30 actor operands with emulator traces, document remaining saved fields and test real SRAM samples. |
 | [Timeline routines](#timeline-initialization) | Recovered active post-Mungola entry, 24 named initializer flags (including scene follow-up, save restore and outro selectors), two byte/landing-state variables, site words and Omnitopia control codes. Earlier entry-hook approach was superseded; no direct caller to `$FC801E` found. | Trace any indirect alternate entry and verify the complete scene-follow-up/alternate-lab lifecycle (`$04A5/$04CF`) at runtime; keep differing initializer behavior until emulator QA. |
 | [Disabled native calls and audio envelope bypass](#disabled-native-calls) | The BG3 window-frame writer, APU commands and SPC700 branch destination are confirmed in the US ROM. | Verify affected window styles, audible effects and event context in an emulator before changing suppression or the envelope bypass. |
 | [Native event edits](#native-event-edits) and [engine patches](../baserom/engine/) | Partial writes can change an operand inside an existing instruction. | Inspect the surrounding bytes in the clean dump. Start from a [known event entry](https://github.com/black-sliver/SoEScriptDumper/blob/d5ac6f390a50e6aa8c59a1c410e6affe49feb8f2/list-rooms.cpp#L2863-L2874) or a CPU caller before assigning a mnemonic. |
